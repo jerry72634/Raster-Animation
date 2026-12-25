@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>.Ra - 格柵動畫製作器 | Barrier-Grid Animation Maker</title>
-  <link rel="icon" type="image/png" href="favicon.png?v=2">
-    <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
+  <link rel="icon" type="image/png" href="favicon.png?v=3">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png?v=3">
   <meta name="description" content="快速製作格柵動畫的線上繪圖工具！可自由調整動畫分格數與格寬細緻度、自製專屬筆刷，並支援直接輸出 PNG 靜態圖與自動滾動 GIF 動畫。">
   <meta property="og:type" content="website">
   <meta property="og:title" content=".Ra - 格柵動畫製作器 | Barrier-Grid Animation Maker">
@@ -14,6 +14,8 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content=".Ra - 格柵動畫製作器 | Barrier-Grid Animation Maker">
   <meta name="twitter:description" content="快速製作格柵動畫的線上繪圖工具！可自由調整動畫分格數與格寬細緻度、自製專屬筆刷，並支援直接輸出 PNG 靜態圖與自動滾動 GIF 動畫。">
+  <meta property="og:image" content="https://jerry72634.github.io/Raster-Animation/og-preview.png">
+  <meta name="twitter:image" content="https://jerry72634.github.io/Raster-Animation/og-preview.png">
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
@@ -65,7 +67,7 @@
     }
 
     html, body {
-      margin: 0;
+    margin: 0;
       padding: 0;
       width: 100%;
       height: 100%;
@@ -280,6 +282,7 @@
       transform: scale(0.92);
     }
 
+        .logo-icon { width: 22px; height: 22px; object-fit: contain; display: block; flex: none; user-select: none; }
     /* Compact state (.Ra + Sketch Pen) */
     .logo-compact {
       position: relative;
@@ -475,31 +478,7 @@
     >
       <!-- Compact State: Custom Hand-Drawn Striped Pen + .Ra -->
       <span id="logoCompact" class="logo-compact">
-        <svg class="w-6 h-6 shrink-0" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <!-- Outer rounded hand-drawn diagonal pen contour pointing bottom-left -->
-          <path
-            d="M14 84 C11 81 11 76 14 68 L22 52 C32 36 54 18 70 15 C78 13 85 18 88 26 C90 32 87 39 80 45 C62 61 42 75 28 84 C21 88 16 86 14 84 Z"
-            stroke="currentColor"
-            stroke-width="6.5"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          />
-          <!-- Lower-middle solid curved band -->
-          <path
-            d="M32 42 C41 44 48 53 47 67 L30 79 C31 64 26 53 20 51 Z"
-            fill="currentColor"
-          />
-          <!-- Upper-middle solid curved band -->
-          <path
-            d="M50 26 C60 28 69 38 69 51 L54 62 C55 48 48 37 38 35 Z"
-            fill="currentColor"
-          />
-          <!-- Tail curved band -->
-          <path
-            d="M69 16 C77 18 84 26 84 37 L77 43 C77 31 71 23 63 20 Z"
-            fill="currentColor"
-          />
-        </svg>
+        <img class="logo-icon" src="favicon.png?v=3" alt="" aria-hidden="true" draggable="false">
         <span class="text-xl font-extrabold tracking-tight">.Ra</span>
       </span>
 
