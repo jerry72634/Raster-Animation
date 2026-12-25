@@ -1,0 +1,2218 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>.Ra - 格柵動畫製作器</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'media'
+    };
+  </script>
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    /* Theme variables supporting automatic system dark mode */
+    :root {
+      --bg-canvas: #FFFFFF;
+      --surface-panel: #F1F1F6;
+      --surface-muted: #E4E4E4;
+      --surface-elevated: #FFFFFF;
+      --text-primary: #1A1A1E;
+      --text-secondary: rgba(26, 26, 30, 0.72);
+      --border-subtle: rgba(0, 0, 0, 0.10);
+      --ring-active: #1A1A1E;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg-canvas: #000000;
+        --surface-panel: #1C1C1E;
+        --surface-muted: #2C2C2E;
+        --surface-elevated: #2C2C2E;
+        --text-primary: #F5F5F7;
+        --text-secondary: rgba(245, 245, 247, 0.72);
+        --border-subtle: rgba(255, 255, 255, 0.12);
+        --ring-active: #F5F5F7;
+      }
+    }
+
+    /* G2-style smooth visual design & mobile touch lock */
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    input, textarea {
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", sans-serif;
+      touch-action: none;
+    }
+
+    /* Fullscreen viewport canvas */
+    #viewportCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      display: block;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    /* G2 continuous-feel corner radius & soft floating shadows */
+    .g2-pill {
+      border-radius: 9999px;
+    }
+    .g2-panel {
+      border-radius: 32px;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.14), 0 2px 8px rgba(0, 0, 0, 0.06);
+    }
+    .g2-popover {
+      border-radius: 24px;
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.18), 0 2px 10px rgba(0, 0, 0, 0.08);
+    }
+    .g2-modal {
+      border-radius: 34px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.24), 0 4px 16px rgba(0, 0, 0, 0.1);
+    }
+    .g2-btn {
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.10), 0 1px 3px rgba(0, 0, 0, 0.06);
+      transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1), filter 0.12s ease;
+    }
+    .g2-btn:active {
+      transform: scale(0.94);
+    }
+    .g2-card-sm {
+      border-radius: 10px;
+    }
+    .g2-card-md {
+      border-radius: 22px;
+    }
+
+    /* Checkerboard pattern for transparent eraser brush icon */
+    .checkerboard {
+      background-image:
+        linear-gradient(45deg, #d1d5db 25%, transparent 25%),
+        linear-gradient(-45deg, #d1d5db 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #d1d5db 75%),
+        linear-gradient(-45deg, transparent 75%, #d1d5db 75%);
+      background-size: 8px 8px;
+      background-position: 0 0, 0 4px, 4px -4px, -4px 0;
+      background-color: #ffffff;
+    }
+
+    /* Hide scrollbar for brush list */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Logo interactive wrapper: bouncy spring expand + soft glow fade return */
+    .logo-wrapper {
+      position: fixed;
+      left: 50%;
+      top: 14px;
+      transform: translateX(-50%);
+      z-index: 30;
+    }
+
+    #logoBtn {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 44px;
+      min-width: 140px;
+      padding: 0 12px;
+      background: transparent;
+      border: 0;
+      cursor: pointer;
+      color: var(--text-primary);
+      transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    #logoBtn:active {
+      transform: scale(0.92);
+    }
+
+    /* Compact state (.Ra + Sketch Pen) */
+    .logo-compact {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      opacity: 1;
+      transform: scale(1) translateY(0);
+      filter: blur(0px);
+      /* Soft gradual return transition */
+      transition:
+        opacity 0.62s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.68s cubic-bezier(0.22, 1, 0.36, 1),
+        filter 0.62s ease;
+    }
+
+    /* Expanded state (Raster / Animation) */
+    .logo-expanded {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 1.08;
+      font-weight: 800;
+      font-size: 15px;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+      opacity: 0;
+      transform: scale(0.76) translateY(4px);
+      filter: blur(6px);
+      pointer-events: none;
+      /* Soft gradual exit transition */
+      transition:
+        opacity 0.58s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.62s cubic-bezier(0.22, 1, 0.36, 1),
+        filter 0.58s ease;
+    }
+
+    /* Active (Expanded) state: Bouncy & Silky spring transition */
+    #logoBtn.is-expanded .logo-compact {
+      opacity: 0;
+      transform: scale(0.68) translateY(-6px) rotate(-3deg);
+      filter: blur(4px);
+      pointer-events: none;
+      transition:
+        opacity 0.24s ease-out,
+        transform 0.38s cubic-bezier(0.36, 0, 0.66, -0.56),
+        filter 0.24s ease-out;
+    }
+
+    #logoBtn.is-expanded .logo-expanded {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+      filter: blur(0px);
+      pointer-events: auto;
+      transition:
+        opacity 0.32s ease-out 0.06s,
+        transform 0.62s cubic-bezier(0.34, 1.56, 0.64, 1) 0.04s,
+        filter 0.32s ease-out 0.06s;
+    }
+    #logoBtn.is-expanded::before {
+      opacity: 1;
+      transform: scale(1.15);
+      transition: opacity 0.35s ease, transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    /* Compact state (.Ra + Sketch Pen) */
+    .logo-compact {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      opacity: 1;
+      transform: scale(1) translateY(0);
+      filter: blur(0px);
+      /* In-place gradual return transition (slower, softer) */
+      transition:
+        opacity 1.1s cubic-bezier(0.22, 1, 0.36, 1),
+        filter 1.1s ease;
+    }
+
+    /* Logo interactive wrapper: bouncy spring expand + soft fade return */
+    .logo-wrapper {
+      position: fixed;
+      left: 50%;
+      top: 14px;
+      transform: translateX(-50%);
+      z-index: 30;
+    }
+
+    #logoBtn {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 44px;
+      min-width: 140px;
+      padding: 0 12px;
+      background: transparent;
+      border: 0;
+      cursor: pointer;
+      color: var(--text-primary);
+      transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    #logoBtn:active {
+      transform: scale(0.92);
+    }
+
+    /* Compact state (.Ra + Sketch Pen) */
+    .logo-compact {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      opacity: 1;
+      transform: scale(1) translateY(0);
+      filter: blur(0px);
+      /* In-place gradual return transition (slower, softer) */
+      transition:
+        opacity 1.1s cubic-bezier(0.22, 1, 0.36, 1),
+        filter 1.1s ease;
+    }
+
+    /* Expanded state (Raster / Animation) with embedded zebra grating sweep */
+    .logo-expanded {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 1.08;
+      font-weight: 800;
+      font-size: 15px;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+      opacity: 0;
+      transform: scale(0.76) translateY(4px);
+      filter: blur(6px);
+      pointer-events: none;
+      /* In-place gradual exit transition (slower, no upward lift/shrink) */
+      transition:
+        opacity 1.05s cubic-bezier(0.22, 1, 0.36, 1),
+        filter 1.05s ease;
+    }
+
+    /* Zebra black-and-white vertical stripes gliding smoothly upward inside text */
+    .logo-expanded span {
+      display: inline-block;
+      background-clip: text;
+      -webkit-background-clip: text;
+      color: var(--text-primary);
+    }
+
+    @keyframes zebraGratingGlide {
+      0% {
+        color: transparent;
+        background-image:
+          linear-gradient(
+            0deg,
+            var(--text-primary) 0%,
+            var(--text-primary) 38%,
+            transparent 38%,
+            transparent 62%,
+            var(--text-primary) 62%,
+            var(--text-primary) 100%
+          ),
+          repeating-linear-gradient(
+            90deg,
+            var(--text-primary) 0px,
+            var(--text-primary) 3px,
+            transparent 3px,
+            transparent 6px
+          );
+        background-size: 100% 340%, 100% 100%;
+        background-position: 0% 0%, 0% 0%;
+        background-repeat: no-repeat, repeat;
+      }
+      100% {
+        color: transparent;
+        background-image:
+          linear-gradient(
+            0deg,
+            var(--text-primary) 0%,
+            var(--text-primary) 38%,
+            transparent 38%,
+            transparent 62%,
+            var(--text-primary) 62%,
+            var(--text-primary) 100%
+          ),
+          repeating-linear-gradient(
+            90deg,
+            var(--text-primary) 0px,
+            var(--text-primary) 3px,
+            transparent 3px,
+            transparent 6px
+          );
+        background-size: 100% 340%, 100% 100%;
+        background-position: 0% 100%, 0% 0%;
+        background-repeat: no-repeat, repeat;
+      }
+    }
+
+    /* Active (Expanded) state: Bouncy & Silky spring transition */
+    #logoBtn.is-expanded .logo-compact {
+      opacity: 0;
+      transform: scale(0.68) translateY(-6px) rotate(-3deg);
+      filter: blur(4px);
+      pointer-events: none;
+      transition:
+        opacity 0.24s ease-out,
+        transform 0.38s cubic-bezier(0.36, 0, 0.66, -0.56),
+        filter 0.24s ease-out;
+    }
+
+    #logoBtn.is-expanded .logo-expanded {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+      filter: blur(0px);
+      pointer-events: auto;
+      transition:
+        opacity 0.32s ease-out 0.06s,
+        transform 0.62s cubic-bezier(0.34, 1.56, 0.64, 1) 0.04s,
+        filter 0.32s ease-out 0.06s;
+    }
+
+    /* Start the smooth vertical zebra stripe glide AFTER the spring bounce finishes */
+    #logoBtn.is-expanded .logo-expanded span {
+      animation: zebraGratingGlide 0.68s cubic-bezier(0.25, 0.1, 0.25, 1) 0.62s 1 normal;
+    }
+
+    #logoBtn:not(.is-expanded) .logo-expanded {
+      transform: scale(1) translateY(0);
+    }
+
+    /* Segmented control for frame tabs */
+    .segmented-track {
+      background-color: var(--surface-muted);
+      border-radius: 9999px;
+      padding: 3px;
+    }
+    .segmented-item-active {
+      background-color: #FFFFFF;
+      color: #1A1A1E;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+    }
+    @media (prefers-color-scheme: dark) {
+      .segmented-item-active {
+        background-color: #FFFFFF;
+        color: #1A1A1E;
+      }
+    }
+
+    /* Popover fade/scale transition */
+    .popover-enter {
+      animation: popIn 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(6px) scale(0.95); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* Centered popover animation preserving translateX(-50%) */
+    .popover-enter-center {
+      transform-origin: bottom center;
+      animation: popInCenter 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes popInCenter {
+      from { opacity: 0; transform: translateX(-50%) translateY(6px) scale(0.95); }
+      to { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+    }
+
+    .popover-enter-top {
+      animation: popInTop 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes popInTop {
+      from { opacity: 0; transform: translateY(-6px) scale(0.95); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+  </style>
+</head>
+<body>
+  <!-- Fullscreen Main Canvas -->
+  <canvas id="viewportCanvas"></canvas>
+
+  <!-- Hidden file input for importing images -->
+  <input id="importFileInput" type="file" accept="image/*" class="hidden" />
+
+  <!-- Floating Toast Message -->
+  <div id="toast" class="pointer-events-none fixed left-1/2 top-20 z-50 -translate-x-1/2 g2-pill bg-black/80 px-5 py-2.5 text-sm font-medium text-white opacity-0 transition-opacity duration-200"></div>
+
+  <!-- ================= TOP CENTER LOGO (Bouncy Spring Expand + Soft Glow Return) ================= -->
+  <div class="logo-wrapper">
+    <button
+      id="logoBtn"
+      type="button"
+      aria-label="Raster Animation Logo"
+    >
+      <!-- Compact State: Custom Hand-Drawn Striped Pen + .Ra -->
+      <span id="logoCompact" class="logo-compact">
+        <svg class="w-6 h-6 shrink-0" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- Outer rounded hand-drawn diagonal pen contour pointing bottom-left -->
+          <path
+            d="M14 84 C11 81 11 76 14 68 L22 52 C32 36 54 18 70 15 C78 13 85 18 88 26 C90 32 87 39 80 45 C62 61 42 75 28 84 C21 88 16 86 14 84 Z"
+            stroke="currentColor"
+            stroke-width="6.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+          <!-- Lower-middle solid curved band -->
+          <path
+            d="M32 42 C41 44 48 53 47 67 L30 79 C31 64 26 53 20 51 Z"
+            fill="currentColor"
+          />
+          <!-- Upper-middle solid curved band -->
+          <path
+            d="M50 26 C60 28 69 38 69 51 L54 62 C55 48 48 37 38 35 Z"
+            fill="currentColor"
+          />
+          <!-- Tail curved band -->
+          <path
+            d="M69 16 C77 18 84 26 84 37 L77 43 C77 31 71 23 63 20 Z"
+            fill="currentColor"
+          />
+        </svg>
+        <span class="text-xl font-extrabold tracking-tight">.Ra</span>
+      </span>
+
+      <!-- Expanded State: Full Name Stacked in Two Lines -->
+      <span id="logoExpanded" class="logo-expanded">
+        <span>Raster</span>
+        <span>Animation</span>
+      </span>
+    </button>
+  </div>
+
+  <!-- ================= TOP RIGHT CONTROLS ================= -->
+  <div class="fixed right-4 top-4 z-30 flex items-center gap-2.5">
+    <!-- CREATE MODE: Eye button -->
+    <div id="eyeBtnWrapper" class="relative">
+      <button
+        id="eyeBtn"
+        type="button"
+        title="顯示 / 壓暗其他幀"
+        class="g2-btn g2-pill flex h-11 w-11 items-center justify-center"
+        style="background-color: var(--surface-muted); color: var(--text-primary);"
+      >
+        <!-- Eye Open SVG -->
+        <svg id="eyeOpenIcon" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+          <circle cx="12" cy="12" r="3" />
+        </svg>
+        <!-- Eye Slash SVG -->
+        <svg id="eyeSlashIcon" class="w-5 h-5 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
+          <line x1="1" y1="1" x2="23" y2="23" />
+        </svg>
+      </button>
+
+      <!-- Anchored Popover: 壓暗其他幀 -->
+      <div
+        id="eyePopover"
+        class="hidden popover-enter-top absolute right-0 top-14 w-56 g2-popover p-4"
+        style="background-color: var(--surface-panel); color: var(--text-primary);"
+      >
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <button
+            id="eyePopoverClose"
+            type="button"
+            class="flex h-7 w-7 items-center justify-center g2-pill text-xs font-bold"
+            style="background-color: var(--surface-muted); color: var(--text-primary);"
+          >✕</button>
+          <div class="flex items-center gap-2 text-sm font-semibold">
+            <span>壓暗其他幀</span>
+            <button
+              id="dimOthersToggle"
+              type="button"
+              class="flex h-6 w-6 items-center justify-center rounded-lg border-2 text-xs font-bold"
+              style="background-color: var(--surface-muted); border-color: var(--border-subtle);"
+            ></button>
+          </div>
+        </div>
+        <!-- Frame visibility checkboxes -->
+        <div id="eyeFrameCheckboxes" class="flex flex-wrap items-center gap-2 pt-1"></div>
+      </div>
+    </div>
+
+    <!-- DISPLAY MODE: Import button -->
+    <button
+      id="importBtn"
+      type="button"
+      title="導入圖片"
+      class="hidden g2-btn g2-pill flex h-11 w-11 items-center justify-center"
+      style="background-color: var(--surface-muted); color: var(--text-primary);"
+    >
+      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 16V4" />
+        <path d="M7 9l5-5 5 5" />
+        <path d="M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4" />
+      </svg>
+    </button>
+
+    <!-- Mode Switch Pill: #FAC800 (展示 / 製作) -->
+    <button
+      id="modeToggleBtn"
+      type="button"
+      class="g2-btn g2-pill h-11 px-6 bg-[#FAC800] text-[#1A1A1E] text-base font-bold tracking-wide"
+    >
+      展示
+    </button>
+  </div>
+
+  <!-- ================= CREATE MODE: BOTTOM CONTROL DOCK ================= -->
+  <div
+    id="createDock"
+    class="fixed bottom-4 left-1/2 z-30 -translate-x-1/2 w-[calc(100%-24px)] max-w-[420px] g2-panel px-4 pt-3 pb-3.5"
+    style="background-color: var(--surface-panel); color: var(--text-primary);"
+  >
+    <!-- Top Row: Frame Tabs as Segmented Control (E4E4E4 track, pure white active) -->
+    <div class="flex justify-center mb-3">
+      <div id="frameTabs" class="segmented-track inline-flex items-center gap-0.5 max-w-full overflow-x-auto no-scrollbar"></div>
+    </div>
+
+    <!-- Middle Row: Scrollable Brush Circles with Plus Button immediately following -->
+    <div class="flex items-center gap-3 overflow-x-auto no-scrollbar py-2 px-1.5 mb-2">
+      <div id="brushList" class="flex items-center gap-3 shrink-0"></div>
+      <button
+        id="addBrushBtn"
+        type="button"
+        title="新增筆刷"
+        class="g2-btn g2-pill shrink-0 flex h-10 w-10 items-center justify-center text-2xl font-light"
+        style="background-color: var(--surface-muted); color: var(--text-primary);"
+      >
+        +
+      </button>
+    </div>
+
+    <!-- Divider line (#E4E4E4, inset on left and right) -->
+    <div class="mx-3 mt-1 mb-3.5 h-px bg-[#E4E4E4]"></div>
+
+    <!-- Bottom Row: Undo/Redo, 分格, 格寬 -->
+    <div class="flex items-center justify-between gap-2 text-sm font-semibold">
+      <!-- Undo / Redo pill -->
+      <div class="flex items-center g2-pill p-1 gap-0.5" style="background-color: var(--surface-muted);">
+        <button id="undoBtn" type="button" title="復原" class="flex h-8 w-9 items-center justify-center g2-pill hover:bg-black/5 dark:hover:bg-white/10 active:scale-90 transition">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 14L4 9l5-5" />
+            <path d="M20 20v-7a4 4 0 0 0-4-4H4" />
+          </svg>
+        </button>
+        <button id="redoBtn" type="button" title="重做" class="flex h-8 w-9 items-center justify-center g2-pill hover:bg-black/5 dark:hover:bg-white/10 active:scale-90 transition">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M15 14l5-5-5-5" />
+            <path d="M4 20v-7a4 4 0 0 1 4-4h12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- 分格 Selector -->
+      <div class="relative flex items-center gap-1.5">
+        <span>分格</span>
+        <button
+          id="ratioBtn"
+          type="button"
+          class="g2-btn g2-card-sm px-3 py-1.5 text-sm font-bold min-w-[48px]"
+          style="background-color: var(--surface-muted); color: var(--text-primary);"
+        >1:1</button>
+        <!-- Anchored Ratio Menu -->
+        <div
+          id="ratioMenu"
+          class="hidden popover-enter-center absolute bottom-11 left-1/2 -translate-x-1/2 w-28 g2-popover py-1.5 z-40"
+          style="background-color: var(--surface-panel); color: var(--text-primary);"
+        ></div>
+      </div>
+
+      <!-- 格寬 Selector -->
+      <div class="relative flex items-center gap-1.5">
+        <span>格寬</span>
+        <button
+          id="widthBtn"
+          type="button"
+          class="g2-btn g2-card-sm px-3 py-1.5 text-sm font-bold min-w-[44px]"
+          style="background-color: var(--surface-muted); color: var(--text-primary);"
+        >32</button>
+        <!-- Anchored Width Menu -->
+        <div
+          id="widthMenu"
+          class="hidden popover-enter-center absolute bottom-11 left-1/2 -translate-x-1/2 w-28 g2-popover py-1.5 z-40"
+          style="background-color: var(--surface-panel); color: var(--text-primary);"
+        ></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= DISPLAY MODE: BOTTOM FLOATING BUTTONS ================= -->
+  <div id="displayControls" class="hidden">
+    <!-- Bottom Left: More Options (...) -->
+    <div class="fixed bottom-5 left-5 z-30">
+      <button
+        id="moreOptionsBtn"
+        type="button"
+        title="更多選項"
+        class="g2-btn g2-pill flex h-12 w-12 items-center justify-center"
+        style="background-color: var(--surface-panel); color: var(--text-primary);"
+      >
+        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor">
+          <circle cx="5" cy="12" r="2" />
+          <circle cx="12" cy="12" r="2" />
+          <circle cx="19" cy="12" r="2" />
+        </svg>
+      </button>
+
+      <!-- Anchored Popover: 自動滾動, 分格, 格寬 -->
+      <div
+        id="moreOptionsPopover"
+        class="hidden popover-enter absolute bottom-14 left-0 mb-2 w-64 g2-popover p-4 z-40"
+        style="background-color: var(--surface-panel); color: var(--text-primary);"
+      >
+        <div class="flex items-center justify-between mb-3">
+          <button
+            id="moreOptionsClose"
+            type="button"
+            class="flex h-7 w-7 items-center justify-center g2-pill text-xs font-bold"
+            style="background-color: var(--surface-muted); color: var(--text-primary);"
+          >✕</button>
+          <div class="flex items-center gap-2 text-sm font-semibold">
+            <span>自動滾動</span>
+            <input
+              id="autoScrollSpeedInput"
+              type="number"
+              min="0.1"
+              step="0.5"
+              value="2"
+              class="w-12 g2-card-sm px-1.5 py-0.5 text-center text-sm font-bold outline-none ring-2 ring-transparent focus:ring-[#0082F5]"
+              style="background-color: var(--surface-elevated); color: var(--text-primary);"
+            />
+            <button
+              id="autoScrollToggle"
+              type="button"
+              class="flex h-6 w-6 items-center justify-center rounded-lg border-2 text-xs font-bold"
+              style="background-color: var(--surface-muted); border-color: var(--border-subtle);"
+            ></button>
+          </div>
+        </div>
+        <div class="flex items-center justify-between gap-2 text-sm font-semibold pt-1">
+          <div class="relative flex items-center gap-1.5">
+            <span>分格</span>
+            <button
+              id="displayRatioBtn"
+              type="button"
+              class="g2-btn g2-card-sm px-2.5 py-1 text-sm font-bold min-w-[46px]"
+              style="background-color: var(--surface-muted); color: var(--text-primary);"
+            >1:1</button>
+            <div
+              id="displayRatioMenu"
+              class="hidden popover-enter absolute bottom-10 left-0 w-28 g2-popover py-1.5 z-50"
+              style="background-color: var(--surface-panel); color: var(--text-primary);"
+            ></div>
+          </div>
+          <div class="relative flex items-center gap-1.5">
+            <span>格寬</span>
+            <button
+              id="displayWidthBtn"
+              type="button"
+              class="g2-btn g2-card-sm px-2.5 py-1 text-sm font-bold min-w-[42px]"
+              style="background-color: var(--surface-muted); color: var(--text-primary);"
+            >32</button>
+            <div
+              id="displayWidthMenu"
+              class="hidden popover-enter absolute bottom-10 right-0 w-28 g2-popover py-1.5 z-50"
+              style="background-color: var(--surface-panel); color: var(--text-primary);"
+            ></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Right: Export Button -->
+    <div class="fixed bottom-5 right-5 z-30">
+      <button
+        id="exportBtn"
+        type="button"
+        title="導出 1024×1024 PNG"
+        class="g2-btn g2-pill flex h-12 w-12 items-center justify-center"
+        style="background-color: var(--surface-panel); color: var(--text-primary);"
+      >
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 4v12" />
+          <path d="M7 11l5 5 5-5" />
+          <path d="M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4" />
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- ================= CENTERED MODAL: 製作筆刷 (Brush Maker) ================= -->
+  <div id="brushModalBackdrop" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/35 backdrop-blur-[2px] p-4">
+    <div
+      class="w-full max-w-[340px] g2-modal p-5 popover-enter"
+      style="background-color: var(--surface-panel); color: var(--text-primary);"
+    >
+      <!-- Header -->
+      <div class="relative flex items-center justify-center pb-3 border-b" style="border-color: var(--border-subtle);">
+        <button
+          id="brushModalClose"
+          type="button"
+          class="absolute left-0 flex h-9 w-9 items-center justify-center g2-pill text-sm font-bold active:scale-95 transition"
+          style="background-color: var(--surface-muted); color: var(--text-primary);"
+        >✕</button>
+        <h2 class="text-lg font-bold tracking-wide">製作筆刷</h2>
+      </div>
+
+      <!-- Color Hex Row (Rounded rectangle input) -->
+      <div class="flex items-center justify-between gap-2 my-4">
+        <label for="brushHexInput" class="text-sm font-semibold whitespace-nowrap">sRGB六進位顏色#</label>
+        <input
+          id="brushHexInput"
+          type="text"
+          maxlength="6"
+          value="000000"
+          placeholder="000000"
+          class="w-28 g2-card-sm px-3 py-1.5 text-center text-sm font-bold uppercase tracking-wider outline-none ring-2 ring-transparent focus:ring-[#0082F5] transition"
+          style="background-color: var(--surface-elevated); color: var(--text-primary);"
+        />
+      </div>
+
+      <!-- Middle: Live Preview Card + Mutually Exclusive Options -->
+      <div class="flex items-center gap-4 my-4">
+        <!-- Preview Box -->
+        <div
+          class="flex h-28 w-28 shrink-0 items-center justify-center g2-card-md shadow-sm overflow-hidden"
+          style="background-color: var(--surface-elevated);"
+          id="brushPreviewBox"
+        >
+          <div id="brushPreviewCircle" class="flex items-center justify-center g2-pill text-xs font-bold"></div>
+        </div>
+
+        <!-- 3 Options (Mutually exclusive checkboxes) -->
+        <div class="flex flex-col gap-3 flex-1 text-sm font-semibold">
+          <!-- Option 1: 筆寬 -->
+          <div class="flex items-center justify-between gap-2">
+            <button type="button" data-type="pen" class="brush-type-toggle flex items-center gap-2">
+              <span class="checkbox-box flex h-6 w-6 items-center justify-center rounded-lg text-xs font-bold" style="background-color: var(--surface-muted);">✓</span>
+              <span>筆寬</span>
+            </button>
+            <input
+              id="penWidthInput"
+              type="number"
+              min="1"
+              max="200"
+              value="40"
+              class="w-14 g2-card-sm px-2 py-1 text-center text-sm font-bold outline-none ring-2 ring-transparent focus:ring-[#0082F5]"
+              style="background-color: var(--surface-elevated); color: var(--text-primary);"
+            />
+          </div>
+
+          <!-- Option 2: 色桶 -->
+          <div class="flex items-center justify-between gap-2">
+            <button type="button" data-type="bucket" class="brush-type-toggle flex items-center gap-2">
+              <span class="checkbox-box flex h-6 w-6 items-center justify-center rounded-lg text-xs font-bold" style="background-color: var(--surface-muted);"></span>
+              <span>色桶</span>
+            </button>
+          </div>
+
+          <!-- Option 3: 橡皮寬 -->
+          <div class="flex items-center justify-between gap-2">
+            <button type="button" data-type="eraser" class="brush-type-toggle flex items-center gap-2">
+              <span class="checkbox-box flex h-6 w-6 items-center justify-center rounded-lg text-xs font-bold" style="background-color: var(--surface-muted);"></span>
+              <span>橡皮寬</span>
+            </button>
+            <input
+              id="eraserWidthInput"
+              type="number"
+              min="1"
+              max="200"
+              value="40"
+              class="w-14 g2-card-sm px-2 py-1 text-center text-sm font-bold outline-none ring-2 ring-transparent focus:ring-[#0082F5]"
+              style="background-color: var(--surface-elevated); color: var(--text-primary);"
+            />
+          </div>
+        </div>
+      </div>
+
+      <!-- Footer: 刪除 (#DD061A) & 保存 (#0082F5) -->
+      <div class="flex items-center justify-between pt-3 border-t" style="border-color: var(--border-subtle);">
+        <button
+          id="brushDeleteBtn"
+          type="button"
+          class="g2-btn g2-pill h-11 px-7 bg-[#DD061A] text-white text-sm font-bold"
+        >刪除</button>
+        <button
+          id="brushSaveBtn"
+          type="button"
+          class="g2-btn g2-pill h-11 px-7 bg-[#0082F5] text-white text-sm font-bold"
+        >保存</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ============================================================
+      // CONSTANTS & APPLICATION STATE
+      // ============================================================
+      const CANVAS_SIZE = 1024; // Fixed 1024x1024 logical canvas
+      const RATIOS = [1, 2, 3, 4, 5]; // 1:1 to 1:5
+      const GRID_WIDTHS = [4, 8, 16, 32, 64]; // pixel widths
+      const MAX_HISTORY = 25;
+
+      const darkMediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+
+      const state = {
+        mode: 'create', // 'create' | 'display'
+        ratio: 1,       // 1 means 1:1 => 2 frames total
+        gridWidth: 32,  // 4, 8, 16, 32, 64
+        currentFrame: 0,
+        dimOthers: false,
+        visibleFrames: [true, true], // for eye popover checkboxes
+        autoScroll: false, // in display mode: auto-scroll grating
+        autoScrollSpeed: 2, // divisions per second
+
+        // Display grating horizontal offset (in logical canvas pixels)
+        gratingOffsetX: 0,
+        isSweepingGrating: false,
+
+        // Viewport camera transform (pan, zoom, rotate)
+        cam: {
+          x: 0,
+          y: 0,
+          scale: 0.5,
+          minScale: 0.25,
+          maxScale: 6,
+          rotation: 0 // radians
+        },
+
+        // Default brushes: black bucket, eraser (40), black (40), red (40), green (40), yellow (40), blue (40)
+        brushes: [
+          { id: 'b_bucket', type: 'bucket', color: '000000', width: 0 },
+          { id: 'b_eraser', type: 'eraser', color: 'FFFFFF', width: 40 },
+          { id: 'b_black',  type: 'pen',    color: '000000', width: 40 },
+          { id: 'b_red',    type: 'pen',    color: 'FF3B30', width: 40 },
+          { id: 'b_green',  type: 'pen',    color: '34C759', width: 40 },
+          { id: 'b_yellow', type: 'pen',    color: 'FFCC00', width: 40 },
+          { id: 'b_blue',   type: 'pen',    color: '007AFF', width: 40 }
+        ],
+        activeBrushId: 'b_black',
+        editingBrushId: null, // null when creating new brush
+        modalBrushType: 'pen',
+
+        // Undo / Redo image data stacks
+        undoStack: [],
+        redoStack: []
+      };
+
+      // Helper: total frames = 1 + ratio
+      function getTotalFrames() {
+        return 1 + state.ratio;
+      }
+
+      // ============================================================
+      // OFF-SCREEN 1024x1024 ARTWORK CANVAS
+      // ============================================================
+      const artCanvas = document.createElement('canvas');
+      artCanvas.width = CANVAS_SIZE;
+      artCanvas.height = CANVAS_SIZE;
+      const artCtx = artCanvas.getContext('2d', { willReadFrequently: true });
+      artCtx.fillStyle = '#FFFFFF';
+      artCtx.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+
+      // Push initial state to undo stack
+      function saveHistory() {
+        try {
+          const snapshot = artCtx.getImageData(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+          state.undoStack.push(snapshot);
+          if (state.undoStack.length > MAX_HISTORY) state.undoStack.shift();
+          state.redoStack = [];
+        } catch (err) {
+          console.error('History save error:', err);
+        }
+      }
+      saveHistory();
+
+      function performUndo() {
+        if (state.undoStack.length <= 1) {
+          showToast('已無可復原步驟');
+          return;
+        }
+        const current = state.undoStack.pop();
+        state.redoStack.push(current);
+        const prev = state.undoStack[state.undoStack.length - 1];
+        artCtx.putImageData(prev, 0, 0);
+        render();
+      }
+
+      function performRedo() {
+        if (state.redoStack.length === 0) {
+          showToast('已無可重做步驟');
+          return;
+        }
+        const next = state.redoStack.pop();
+        state.undoStack.push(next);
+        artCtx.putImageData(next, 0, 0);
+        render();
+      }
+
+      function applyFrameClip(ctx, frameIndex) {
+        const totalFrames = getTotalFrames();
+        const gw = state.gridWidth;
+        const period = totalFrames * gw;
+        ctx.beginPath();
+        for (let x = frameIndex * gw; x < CANVAS_SIZE; x += period) {
+          ctx.rect(x, 0, gw, CANVAS_SIZE);
+        }
+        ctx.clip();
+      }
+
+      // ============================================================
+      // MAIN VIEWPORT CANVAS SETUP
+      // ============================================================
+      const viewport = document.getElementById('viewportCanvas');
+      const vCtx = viewport.getContext('2d');
+
+      function resizeViewport() {
+        const dpr = window.devicePixelRatio || 1;
+        viewport.width = Math.floor(window.innerWidth * dpr);
+        viewport.height = Math.floor(window.innerHeight * dpr);
+        viewport.style.width = window.innerWidth + 'px';
+        viewport.style.height = window.innerHeight + 'px';
+        vCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const minDim = Math.min(window.innerWidth, window.innerHeight);
+        state.cam.minScale = Math.max(0.18, (minDim * 0.55) / CANVAS_SIZE);
+        if (state.cam.scale < state.cam.minScale) {
+          state.cam.scale = state.cam.minScale;
+        }
+        render();
+      }
+
+      function fitCanvasInitial() {
+        const minDim = Math.min(window.innerWidth, window.innerHeight);
+        state.cam.scale = (minDim * 0.82) / CANVAS_SIZE;
+        state.cam.x = window.innerWidth / 2;
+        state.cam.y = window.innerHeight / 2;
+        state.cam.rotation = 0;
+      }
+
+      // Coordinate transform: Screen -> 1024x1024 Canvas
+      function screenToCanvas(sx, sy) {
+        const dx = sx - state.cam.x;
+        const dy = sy - state.cam.y;
+        const cos = Math.cos(-state.cam.rotation);
+        const sin = Math.sin(-state.cam.rotation);
+        const rx = (dx * cos - dy * sin) / state.cam.scale;
+        const ry = (dx * sin + dy * cos) / state.cam.scale;
+        return {
+          x: rx + CANVAS_SIZE / 2,
+          y: ry + CANVAS_SIZE / 2
+        };
+      }
+
+      // ============================================================
+      // RENDERING LOOP
+      // ============================================================
+      function render() {
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        vCtx.clearRect(0, 0, w, h);
+
+        // Background surface: pure white in light mode, pure black in dark mode
+        const isDark = darkMediaQuery.matches;
+        vCtx.fillStyle = isDark ? '#000000' : '#FFFFFF';
+        vCtx.fillRect(0, 0, w, h);
+
+        vCtx.save();
+        vCtx.translate(state.cam.x, state.cam.y);
+        vCtx.rotate(state.cam.rotation);
+        vCtx.scale(state.cam.scale, state.cam.scale);
+        vCtx.translate(-CANVAS_SIZE / 2, -CANVAS_SIZE / 2);
+
+        // Canvas subtle shadow/border so it remains distinct on pure white/black background
+        vCtx.save();
+        vCtx.shadowColor = isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.10)';
+        vCtx.shadowBlur = 24 / state.cam.scale;
+        vCtx.shadowOffsetY = 6 / state.cam.scale;
+        vCtx.fillStyle = '#FFFFFF';
+        vCtx.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+        vCtx.restore();
+
+        // Draw 1024x1024 artwork
+        vCtx.drawImage(artCanvas, 0, 0);
+
+        const totalFrames = getTotalFrames();
+        const gw = state.gridWidth;
+        const period = totalFrames * gw;
+
+        if (state.mode === 'create') {
+          // Draw visibility / dimming overlay on non-current frames
+          for (let f = 0; f < totalFrames; f++) {
+            if (f === state.currentFrame) continue;
+            if (state.visibleFrames[f] === false) {
+              vCtx.fillStyle = '#FFFFFF';
+            } else if (state.dimOthers) {
+              vCtx.fillStyle = 'rgba(220, 220, 226, 0.68)';
+            } else {
+              continue;
+            }
+            for (let x = f * gw; x < CANVAS_SIZE; x += period) {
+              vCtx.fillRect(x, 0, Math.min(gw, CANVAS_SIZE - x), CANVAS_SIZE);
+            }
+          }
+
+          // Subtle guide lines for frame strips
+          vCtx.strokeStyle = 'rgba(0, 0, 0, 0.08)';
+          vCtx.lineWidth = Math.max(0.5, 1 / state.cam.scale);
+          vCtx.beginPath();
+          for (let x = 0; x <= CANVAS_SIZE; x += gw) {
+            vCtx.moveTo(x, 0);
+            vCtx.lineTo(x, CANVAS_SIZE);
+          }
+          vCtx.stroke();
+        } else if (state.mode === 'display' && (state.isSweepingGrating || state.autoScroll)) {
+          // DISPLAY MODE: Show grating while sweeping or auto-scrolling
+          vCtx.fillStyle = '#0D0D10';
+          const barWidth = state.ratio * gw;
+
+          vCtx.save();
+          vCtx.beginPath();
+          vCtx.rect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+          vCtx.clip();
+
+          let offset = ((state.gratingOffsetX % period) + period) % period;
+          for (let x = -period + offset; x < CANVAS_SIZE + period; x += period) {
+            vCtx.fillRect(x + gw, 0, barWidth, CANVAS_SIZE);
+          }
+
+          vCtx.restore();
+        }
+
+        // Subtle outer border around canvas
+        vCtx.strokeStyle = isDark ? 'rgba(255, 255, 255, 0.16)' : 'rgba(0, 0, 0, 0.08)';
+        vCtx.lineWidth = Math.max(1, 1.2 / state.cam.scale);
+        vCtx.strokeRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+
+        vCtx.restore();
+      }
+
+      // ============================================================
+      // AUTO-SCROLL ANIMATION LOOP
+      // ============================================================
+      let autoScrollRafId = null;
+      let lastAutoScrollTime = 0;
+
+      function autoScrollStep(now) {
+        if (!state.autoScroll || state.mode !== 'display') {
+          autoScrollRafId = null;
+          return;
+        }
+        if (lastAutoScrollTime === 0) lastAutoScrollTime = now;
+        const dt = (now - lastAutoScrollTime) / 1000;
+        lastAutoScrollTime = now;
+
+        const speed = Math.max(0.1, Number(state.autoScrollSpeed) || 0);
+        state.gratingOffsetX += speed * state.gridWidth * dt;
+        render();
+        autoScrollRafId = requestAnimationFrame(autoScrollStep);
+      }
+
+      function syncAutoScrollLoop() {
+        if (state.autoScroll && state.mode === 'display') {
+          if (autoScrollRafId === null) {
+            lastAutoScrollTime = 0;
+            autoScrollRafId = requestAnimationFrame(autoScrollStep);
+          }
+        } else {
+          if (autoScrollRafId !== null) {
+            cancelAnimationFrame(autoScrollRafId);
+            autoScrollRafId = null;
+          }
+          lastAutoScrollTime = 0;
+        }
+      }
+
+      // ============================================================
+      // DRAWING & FLOOD FILL (Strictly masked to current frame)
+      // ============================================================
+      function drawStrokeSegment(p1, p2, brush) {
+        artCtx.save();
+        applyFrameClip(artCtx, state.currentFrame);
+
+        artCtx.lineCap = 'round';
+        artCtx.lineJoin = 'round';
+        artCtx.lineWidth = brush.width;
+        artCtx.strokeStyle = brush.type === 'eraser' ? '#FFFFFF' : '#' + brush.color;
+
+        artCtx.beginPath();
+        artCtx.moveTo(p1.x, p1.y);
+        artCtx.lineTo(p2.x, p2.y);
+        artCtx.stroke();
+        artCtx.restore();
+      }
+
+      function hexToRgb(hex) {
+        const clean = hex.replace('#', '');
+        const num = parseInt(clean, 16);
+        return [(num >> 16) & 255, (num >> 8) & 255, num & 255];
+      }
+
+      function floodFillAt(cx, cy, hexColor) {
+        const x0 = Math.floor(cx);
+        const y0 = Math.floor(cy);
+        if (x0 < 0 || x0 >= CANVAS_SIZE || y0 < 0 || y0 >= CANVAS_SIZE) return;
+
+        const totalFrames = getTotalFrames();
+        const gw = state.gridWidth;
+        const clickedFrame = Math.floor(x0 / gw) % totalFrames;
+        if (clickedFrame !== state.currentFrame) {
+          showToast('請點擊當前幀的格子區域');
+          return;
+        }
+
+        const stripIndex = Math.floor(x0 / gw);
+        const stripStart = stripIndex * gw;
+        const stripEnd = Math.min(CANVAS_SIZE, stripStart + gw);
+
+        const imgData = artCtx.getImageData(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+        const data = imgData.data;
+        const idx0 = (y0 * CANVAS_SIZE + x0) * 4;
+        const targetR = data[idx0];
+        const targetG = data[idx0 + 1];
+        const targetB = data[idx0 + 2];
+        const [fillR, fillG, fillB] = hexToRgb(hexColor);
+
+        if (targetR === fillR && targetG === fillG && targetB === fillB) return;
+
+        const tol = 28;
+        function matches(idx) {
+          return (
+            Math.abs(data[idx] - targetR) <= tol &&
+            Math.abs(data[idx + 1] - targetG) <= tol &&
+            Math.abs(data[idx + 2] - targetB) <= tol
+          );
+        }
+
+        const stack = [[x0, y0]];
+        const visited = new Uint8Array(gw * CANVAS_SIZE);
+        while (stack.length) {
+          const [x, y] = stack.pop();
+          if (x < stripStart || x >= stripEnd || y < 0 || y >= CANVAS_SIZE) continue;
+          const vIdx = y * gw + (x - stripStart);
+          if (visited[vIdx]) continue;
+          const idx = (y * CANVAS_SIZE + x) * 4;
+          if (!matches(idx)) continue;
+
+          visited[vIdx] = 1;
+          data[idx] = fillR;
+          data[idx + 1] = fillG;
+          data[idx + 2] = fillB;
+          data[idx + 3] = 255;
+
+          stack.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]);
+        }
+        artCtx.putImageData(imgData, 0, 0);
+        saveHistory();
+        render();
+      }
+
+      // ============================================================
+      // POINTER & MULTI-TOUCH GESTURES
+      // ============================================================
+      const activePointers = new Map();
+      let lastDrawPoint = null;
+      let lastSweepX = 0;
+      let prevTwoFinger = null;
+      let didDraw = false;
+
+      function closeAllPopovers() {
+        document.getElementById('eyePopover').classList.add('hidden');
+        document.getElementById('ratioMenu').classList.add('hidden');
+        document.getElementById('widthMenu').classList.add('hidden');
+        document.getElementById('moreOptionsPopover').classList.add('hidden');
+        document.getElementById('displayRatioMenu').classList.add('hidden');
+        document.getElementById('displayWidthMenu').classList.add('hidden');
+      }
+
+      viewport.addEventListener('pointerdown', (e) => {
+        closeAllPopovers();
+        viewport.setPointerCapture(e.pointerId);
+        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+        if (activePointers.size === 1) {
+          if (state.mode === 'create') {
+            const pt = screenToCanvas(e.clientX, e.clientY);
+            const brush = state.brushes.find((b) => b.id === state.activeBrushId);
+            if (brush && brush.type === 'bucket') {
+              floodFillAt(pt.x, pt.y, brush.color);
+              lastDrawPoint = null;
+            } else if (brush) {
+              lastDrawPoint = pt;
+              didDraw = true;
+              drawStrokeSegment(pt, pt, brush);
+              render();
+            }
+          } else {
+            state.isSweepingGrating = true;
+            lastSweepX = e.clientX;
+            render();
+          }
+        } else if (activePointers.size === 2) {
+          lastDrawPoint = null;
+          state.isSweepingGrating = false;
+          const pts = Array.from(activePointers.values());
+          prevTwoFinger = {
+            cx: (pts[0].x + pts[1].x) / 2,
+            cy: (pts[0].y + pts[1].y) / 2,
+            dist: Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y),
+            angle: Math.atan2(pts[1].y - pts[0].y, pts[1].x - pts[0].x)
+          };
+          render();
+        }
+      });
+
+      viewport.addEventListener('pointermove', (e) => {
+        if (!activePointers.has(e.pointerId)) return;
+        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+        if (activePointers.size === 1) {
+          if (state.mode === 'create' && lastDrawPoint) {
+            const pt = screenToCanvas(e.clientX, e.clientY);
+            const brush = state.brushes.find((b) => b.id === state.activeBrushId);
+            if (brush && brush.type !== 'bucket') {
+              drawStrokeSegment(lastDrawPoint, pt, brush);
+              lastDrawPoint = pt;
+              render();
+            }
+          } else if (state.mode === 'display' && state.isSweepingGrating) {
+            const dx = e.clientX - lastSweepX;
+            lastSweepX = e.clientX;
+            state.gratingOffsetX += dx / state.cam.scale;
+            render();
+          }
+        } else if (activePointers.size === 2 && prevTwoFinger) {
+          const pts = Array.from(activePointers.values());
+          const cx = (pts[0].x + pts[1].x) / 2;
+          const cy = (pts[0].y + pts[1].y) / 2;
+          const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+          const angle = Math.atan2(pts[1].y - pts[0].y, pts[1].x - pts[0].x);
+
+          state.cam.x += cx - prevTwoFinger.cx;
+          state.cam.y += cy - prevTwoFinger.cy;
+
+          if (prevTwoFinger.dist > 10) {
+            const ratio = dist / prevTwoFinger.dist;
+            state.cam.scale = Math.min(state.cam.maxScale, Math.max(state.cam.minScale, state.cam.scale * ratio));
+          }
+
+          state.cam.rotation += angle - prevTwoFinger.angle;
+
+          prevTwoFinger = { cx, cy, dist, angle };
+          render();
+        }
+      });
+
+      function onPointerUp(e) {
+        if (activePointers.has(e.pointerId)) {
+          activePointers.delete(e.pointerId);
+        }
+        if (activePointers.size < 2) {
+          prevTwoFinger = null;
+        }
+        if (activePointers.size === 0) {
+          if (didDraw) {
+            saveHistory();
+            didDraw = false;
+          }
+          lastDrawPoint = null;
+          if (state.isSweepingGrating) {
+            state.isSweepingGrating = false;
+            render();
+          }
+        }
+      }
+      viewport.addEventListener('pointerup', onPointerUp);
+      viewport.addEventListener('pointercancel', onPointerUp);
+
+      viewport.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const factor = e.deltaY > 0 ? 0.92 : 1.08;
+        state.cam.scale = Math.min(state.cam.maxScale, Math.max(state.cam.minScale, state.cam.scale * factor));
+        render();
+      }, { passive: false });
+
+      // ============================================================
+      // UI HELPERS & TOAST
+      // ============================================================
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.remove('opacity-0');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.add('opacity-0'), 1800);
+      }
+
+      // ============================================================
+      // LOGO INTERACTION: Bouncy Spring Expand -> 2s -> Soft Glow Fade Back
+      // ============================================================
+      const logoBtn = document.getElementById('logoBtn');
+      let logoTimer = null;
+
+      logoBtn.addEventListener('click', () => {
+        logoBtn.classList.add('is-expanded');
+
+        clearTimeout(logoTimer);
+        logoTimer = setTimeout(() => {
+          logoBtn.classList.remove('is-expanded');
+        }, 2000);
+      });
+
+      // ============================================================
+      // MODE SWITCH (製作 <-> 展示)
+      // ============================================================
+      const modeToggleBtn = document.getElementById('modeToggleBtn');
+      const createDock = document.getElementById('createDock');
+      const displayControls = document.getElementById('displayControls');
+      const eyeBtnWrapper = document.getElementById('eyeBtnWrapper');
+      const importBtn = document.getElementById('importBtn');
+
+      function updateModeUI() {
+        closeAllPopovers();
+        if (state.mode === 'create') {
+          modeToggleBtn.textContent = '展示';
+          createDock.classList.remove('hidden');
+          displayControls.classList.add('hidden');
+          eyeBtnWrapper.classList.remove('hidden');
+          importBtn.classList.add('hidden');
+          viewport.style.cursor = 'crosshair';
+        } else {
+          modeToggleBtn.textContent = '製作';
+          createDock.classList.add('hidden');
+          displayControls.classList.remove('hidden');
+          eyeBtnWrapper.classList.add('hidden');
+          importBtn.classList.remove('hidden');
+          viewport.style.cursor = 'ew-resize';
+          state.isSweepingGrating = false;
+        }
+        syncAutoScrollLoop();
+        render();
+      }
+
+      modeToggleBtn.addEventListener('click', () => {
+        state.mode = state.mode === 'create' ? 'display' : 'create';
+        updateModeUI();
+      });
+
+      // ============================================================
+      // EYE BUTTON & POPOVER (壓暗其他幀)
+      // ============================================================
+      const eyeBtn = document.getElementById('eyeBtn');
+      const eyeOpenIcon = document.getElementById('eyeOpenIcon');
+      const eyeSlashIcon = document.getElementById('eyeSlashIcon');
+      const eyePopover = document.getElementById('eyePopover');
+      const eyePopoverClose = document.getElementById('eyePopoverClose');
+      const dimOthersToggle = document.getElementById('dimOthersToggle');
+      const eyeFrameCheckboxes = document.getElementById('eyeFrameCheckboxes');
+
+      function updateEyeUI() {
+        const total = getTotalFrames();
+        // Ensure current frame is always checked
+        state.visibleFrames[state.currentFrame] = true;
+
+        // Eye icon: slash only when ONLY current frame is checked; open if any other frame is checked
+        let hasOtherVisible = false;
+        for (let i = 0; i < total; i++) {
+          if (i !== state.currentFrame && state.visibleFrames[i] !== false) {
+            hasOtherVisible = true;
+            break;
+          }
+        }
+        if (hasOtherVisible) {
+          eyeOpenIcon.classList.remove('hidden');
+          eyeSlashIcon.classList.add('hidden');
+        } else {
+          eyeOpenIcon.classList.add('hidden');
+          eyeSlashIcon.classList.remove('hidden');
+        }
+
+        dimOthersToggle.textContent = state.dimOthers ? '✓' : '';
+
+        eyeFrameCheckboxes.innerHTML = '';
+        for (let i = 0; i < total; i++) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          const isCurrent = i === state.currentFrame;
+          const checked = isCurrent ? true : state.visibleFrames[i] !== false;
+          btn.className = 'flex flex-col items-center gap-1';
+          if (isCurrent) {
+            btn.style.cursor = 'default';
+          }
+          btn.innerHTML = `
+            <span class="text-[11px] font-bold" style="color: var(--text-secondary);">${i + 1}</span>
+            <span class="flex h-7 w-7 items-center justify-center rounded-full border-2 text-xs font-bold"
+              style="border-color: ${checked ? 'var(--text-primary)' : 'var(--border-subtle)'}; background-color: ${checked ? 'var(--surface-muted)' : 'var(--surface-elevated)'}; opacity: ${isCurrent ? '0.7' : '1'};">
+              ${checked ? '✓' : ''}
+            </span>
+          `;
+          btn.addEventListener('click', () => {
+            if (isCurrent) return;
+            state.visibleFrames[i] = !checked;
+            updateEyeUI();
+            render();
+          });
+          eyeFrameCheckboxes.appendChild(btn);
+        }
+      }
+
+      eyeBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (eyePopover.classList.contains('hidden')) {
+          closeAllPopovers();
+          eyePopover.classList.remove('hidden');
+          updateEyeUI();
+        } else {
+          eyePopover.classList.add('hidden');
+        }
+      });
+
+      eyePopoverClose.addEventListener('click', () => {
+        eyePopover.classList.add('hidden');
+      });
+
+      dimOthersToggle.addEventListener('click', () => {
+        state.dimOthers = !state.dimOthers;
+        updateEyeUI();
+        render();
+      });
+
+      // ============================================================
+      // FRAME TABS (Segmented Control: #E4E4E4 track, pure white active)
+      // ============================================================
+      function renderFrameTabs() {
+        const container = document.getElementById('frameTabs');
+        container.innerHTML = '';
+        const total = getTotalFrames();
+        if (state.currentFrame >= total) state.currentFrame = 0;
+
+        for (let i = 0; i < total; i++) {
+          const isActive = i === state.currentFrame;
+          const tab = document.createElement('button');
+          tab.type = 'button';
+          tab.textContent = `1/${i + 1}`;
+          tab.className = `g2-pill px-4 py-1 text-sm font-bold whitespace-nowrap transition-all duration-150 ${
+            isActive ? 'segmented-item-active' : 'hover:opacity-80'
+          }`;
+          if (!isActive) {
+            tab.style.color = 'var(--text-secondary)';
+          }
+          tab.addEventListener('click', () => {
+            state.currentFrame = i;
+            state.visibleFrames[i] = true;
+            renderFrameTabs();
+            updateEyeUI();
+            render();
+          });
+          container.appendChild(tab);
+        }
+      }
+
+      // ============================================================
+      // BRUSH LIST & BRUSH MAKER MODAL
+      // ============================================================
+      function getContrastColor(hex) {
+        const [r, g, b] = hexToRgb(hex || '000000');
+        const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+        return lum > 155 ? '#1A1A1E' : '#FFFFFF';
+      }
+
+      function renderBrushList() {
+        const list = document.getElementById('brushList');
+        list.innerHTML = '';
+
+        state.brushes.forEach((brush) => {
+          const isActive = brush.id === state.activeBrushId;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `shrink-0 relative flex h-10 w-10 items-center justify-center rounded-full transition active:scale-95 ${
+            isActive ? 'ring-[2.5px] ring-offset-2' : 'ring-1 ring-black/15 dark:ring-white/20'
+          }`;
+          if (isActive) {
+            btn.style.setProperty('--tw-ring-color', 'var(--ring-active)');
+            btn.style.setProperty('--tw-ring-offset-color', 'var(--surface-panel)');
+          }
+
+          if (brush.type === 'eraser') {
+            btn.classList.add('checkerboard');
+            btn.innerHTML = `<span class="text-xs font-extrabold text-[#1A1A1E] drop-shadow-[0_1px_1px_rgba(255,255,255,0.9)]">${brush.width}</span>`;
+          } else if (brush.type === 'bucket') {
+            btn.style.backgroundColor = '#' + brush.color;
+            const fg = getContrastColor(brush.color);
+            btn.innerHTML = `
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="${fg}" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M19 11l-8-8-8.6 8.6a2 2 0 0 0 0 2.8l5.2 5.2c.8.8 2 .8 2.8 0L19 11z" />
+                <path d="M2 13h15" />
+                <path d="M20 14c1.5 1.8 2 3.2 2 4a2 2 0 0 1-4 0c0-.8.5-2.2 2-4z" />
+              </svg>
+            `;
+          } else {
+            btn.style.backgroundColor = '#' + brush.color;
+            btn.style.color = getContrastColor(brush.color);
+            btn.innerHTML = `<span class="text-xs font-bold">${brush.width}</span>`;
+          }
+
+          btn.addEventListener('click', () => {
+            if (state.activeBrushId === brush.id) {
+              openBrushModal(brush);
+            } else {
+              state.activeBrushId = brush.id;
+              renderBrushList();
+            }
+          });
+          list.appendChild(btn);
+        });
+      }
+
+      // Brush Maker Modal DOM
+      const brushModalBackdrop = document.getElementById('brushModalBackdrop');
+      const brushModalClose = document.getElementById('brushModalClose');
+      const brushHexInput = document.getElementById('brushHexInput');
+      const penWidthInput = document.getElementById('penWidthInput');
+      const eraserWidthInput = document.getElementById('eraserWidthInput');
+      const brushPreviewCircle = document.getElementById('brushPreviewCircle');
+      const brushDeleteBtn = document.getElementById('brushDeleteBtn');
+      const brushSaveBtn = document.getElementById('brushSaveBtn');
+
+      function updateBrushModalPreview() {
+        const hex = (brushHexInput.value.replace(/[^0-9a-fA-F]/g, '') || '000000').padEnd(6, '0').slice(0, 6);
+        const type = state.modalBrushType;
+
+        document.querySelectorAll('.brush-type-toggle').forEach((btn) => {
+          const box = btn.querySelector('.checkbox-box');
+          box.textContent = btn.dataset.type === type ? '✓' : '';
+        });
+
+        brushPreviewCircle.className = 'flex items-center justify-center g2-pill font-bold transition-all';
+        if (type === 'eraser') {
+          const wVal = parseInt(eraserWidthInput.value, 10) || 40;
+          const size = Math.max(24, Math.min(84, wVal * 1.4));
+          brushPreviewCircle.classList.add('checkerboard', 'border', 'border-black/20');
+          brushPreviewCircle.style.backgroundColor = '';
+          brushPreviewCircle.style.width = size + 'px';
+          brushPreviewCircle.style.height = size + 'px';
+          brushPreviewCircle.style.color = '#1A1A1E';
+          brushPreviewCircle.textContent = wVal;
+        } else if (type === 'bucket') {
+          brushPreviewCircle.style.backgroundColor = '#' + hex;
+          brushPreviewCircle.style.width = '68px';
+          brushPreviewCircle.style.height = '68px';
+          const fg = getContrastColor(hex);
+          brushPreviewCircle.innerHTML = `
+            <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="${fg}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 11l-8-8-8.6 8.6a2 2 0 0 0 0 2.8l5.2 5.2c.8.8 2 .8 2.8 0L19 11z" />
+              <path d="M2 13h15" />
+              <path d="M20 14c1.5 1.8 2 3.2 2 4a2 2 0 0 1-4 0c0-.8.5-2.2 2-4z" />
+            </svg>
+          `;
+        } else {
+          const wVal = parseInt(penWidthInput.value, 10) || 40;
+          const size = Math.max(24, Math.min(84, wVal * 1.4));
+          brushPreviewCircle.style.backgroundColor = '#' + hex;
+          brushPreviewCircle.style.width = size + 'px';
+          brushPreviewCircle.style.height = size + 'px';
+          brushPreviewCircle.style.color = getContrastColor(hex);
+          brushPreviewCircle.textContent = wVal;
+        }
+      }
+
+      function openBrushModal(brush) {
+        if (brush) {
+          state.editingBrushId = brush.id;
+          state.modalBrushType = brush.type;
+          brushHexInput.value = brush.color.toUpperCase();
+          if (brush.type === 'eraser') eraserWidthInput.value = brush.width;
+          if (brush.type === 'pen') penWidthInput.value = brush.width;
+          brushDeleteBtn.classList.remove('opacity-40', 'pointer-events-none');
+        } else {
+          state.editingBrushId = null;
+          state.modalBrushType = 'pen';
+          brushHexInput.value = '000000';
+          penWidthInput.value = 40;
+          eraserWidthInput.value = 40;
+          brushDeleteBtn.classList.add('opacity-40', 'pointer-events-none');
+        }
+        updateBrushModalPreview();
+        brushModalBackdrop.classList.remove('hidden');
+      }
+
+      document.getElementById('addBrushBtn').addEventListener('click', () => openBrushModal(null));
+      brushModalClose.addEventListener('click', () => brushModalBackdrop.classList.add('hidden'));
+      brushModalBackdrop.addEventListener('click', (e) => {
+        if (e.target === brushModalBackdrop) brushModalBackdrop.classList.add('hidden');
+      });
+
+      document.querySelectorAll('.brush-type-toggle').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.modalBrushType = btn.dataset.type;
+          updateBrushModalPreview();
+        });
+      });
+
+      brushHexInput.addEventListener('input', updateBrushModalPreview);
+      penWidthInput.addEventListener('input', updateBrushModalPreview);
+      eraserWidthInput.addEventListener('input', updateBrushModalPreview);
+
+      brushSaveBtn.addEventListener('click', () => {
+        const cleanHex = (brushHexInput.value.replace(/[^0-9a-fA-F]/g, '') || '000000').padEnd(6, '0').slice(0, 6).toUpperCase();
+        const type = state.modalBrushType;
+        const width = type === 'eraser'
+          ? Math.max(1, Math.min(200, parseInt(eraserWidthInput.value, 10) || 40))
+          : type === 'pen'
+            ? Math.max(1, Math.min(200, parseInt(penWidthInput.value, 10) || 40))
+            : 0;
+
+        if (state.editingBrushId) {
+          const target = state.brushes.find((b) => b.id === state.editingBrushId);
+          if (target) {
+            target.type = type;
+            target.color = cleanHex;
+            target.width = width;
+          }
+        } else {
+          const newId = 'b_' + Date.now();
+          state.brushes.push({ id: newId, type, color: cleanHex, width });
+          state.activeBrushId = newId;
+        }
+        renderBrushList();
+        brushModalBackdrop.classList.add('hidden');
+      });
+
+      brushDeleteBtn.addEventListener('click', () => {
+        if (!state.editingBrushId) return;
+        if (state.brushes.length <= 1) {
+          showToast('至少需要保留一個筆刷');
+          return;
+        }
+        state.brushes = state.brushes.filter((b) => b.id !== state.editingBrushId);
+        state.activeBrushId = state.brushes[0].id;
+        renderBrushList();
+        brushModalBackdrop.classList.add('hidden');
+      });
+
+      // ============================================================
+      // RATIO & GRID WIDTH MENUS (Anchored Popovers, No Keyboard)
+      // ============================================================
+      function updateRatioWidthLabels() {
+        const ratioText = `1:${state.ratio}`;
+        document.getElementById('ratioBtn').textContent = ratioText;
+        document.getElementById('displayRatioBtn').textContent = ratioText;
+        document.getElementById('widthBtn').textContent = String(state.gridWidth);
+        document.getElementById('displayWidthBtn').textContent = String(state.gridWidth);
+      }
+
+      function setRatio(r) {
+        state.ratio = r;
+        const total = getTotalFrames();
+        state.visibleFrames = Array.from({ length: total }, () => true);
+        if (state.currentFrame >= total) state.currentFrame = 0;
+        updateRatioWidthLabels();
+        renderFrameTabs();
+        updateEyeUI();
+        render();
+      }
+
+      function setGridWidth(w) {
+        state.gridWidth = w;
+        updateRatioWidthLabels();
+        render();
+      }
+
+      function populateMenu(menuEl, items, formatLabel, currentVal, onSelect) {
+        menuEl.innerHTML = '';
+        items.forEach((val, idx) => {
+          const isSelected = val === currentVal;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'w-full flex items-center justify-between px-4 py-2 text-sm font-bold text-left transition hover:bg-black/5 dark:hover:bg-white/10 active:opacity-70';
+          btn.style.color = 'var(--text-primary)';
+
+          const labelSpan = document.createElement('span');
+          labelSpan.textContent = formatLabel(val);
+          btn.appendChild(labelSpan);
+
+          if (isSelected) {
+            const checkIcon = document.createElement('span');
+            checkIcon.className = 'flex items-center justify-center';
+            checkIcon.innerHTML = `
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"></polyline>
+              </svg>
+            `;
+            btn.appendChild(checkIcon);
+          }
+
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            onSelect(val);
+            menuEl.classList.add('hidden');
+          });
+          menuEl.appendChild(btn);
+
+          // Add inset divider line (not touching left/right edges) between items
+          if (idx < items.length - 1) {
+            const divider = document.createElement('div');
+            divider.className = 'mx-3 h-px';
+            divider.style.backgroundColor = 'var(--border-subtle)';
+            menuEl.appendChild(divider);
+          }
+        });
+      }
+
+      document.getElementById('ratioBtn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        const menu = document.getElementById('ratioMenu');
+        const wasHidden = menu.classList.contains('hidden');
+        closeAllPopovers();
+        if (wasHidden) {
+          populateMenu(menu, RATIOS, (r) => `1:${r}`, state.ratio, setRatio);
+          menu.classList.remove('hidden');
+        }
+      });
+
+      document.getElementById('widthBtn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        const menu = document.getElementById('widthMenu');
+        const wasHidden = menu.classList.contains('hidden');
+        closeAllPopovers();
+        if (wasHidden) {
+          populateMenu(menu, GRID_WIDTHS, (w) => String(w), state.gridWidth, setGridWidth);
+          menu.classList.remove('hidden');
+        }
+      });
+
+      document.getElementById('undoBtn').addEventListener('click', performUndo);
+      document.getElementById('redoBtn').addEventListener('click', performRedo);
+
+      // Keyboard shortcut: Command+Z / Ctrl+Z (Undo), Shift+Command+Z / Ctrl+Y (Redo)
+      window.addEventListener('keydown', (e) => {
+        const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+        if (tag === 'input' || tag === 'textarea') return;
+
+        const key = e.key.toLowerCase();
+        if ((e.metaKey || e.ctrlKey) && key === 'z') {
+          e.preventDefault();
+          if (e.shiftKey) {
+            performRedo();
+          } else {
+            performUndo();
+          }
+        } else if (e.ctrlKey && !e.metaKey && key === 'y') {
+          e.preventDefault();
+          performRedo();
+        }
+      });
+
+      // ============================================================
+      // DISPLAY MODE: MORE OPTIONS, IMPORT & EXPORT
+      // ============================================================
+      const moreOptionsBtn = document.getElementById('moreOptionsBtn');
+      const moreOptionsPopover = document.getElementById('moreOptionsPopover');
+      const moreOptionsClose = document.getElementById('moreOptionsClose');
+      const autoScrollToggle = document.getElementById('autoScrollToggle');
+      const autoScrollSpeedInput = document.getElementById('autoScrollSpeedInput');
+      const exportBtn = document.getElementById('exportBtn');
+
+      function updateExportButtonTitle() {
+        exportBtn.title = state.autoScroll ? '導出 GIF' : '導出 1024×1024 PNG';
+      }
+
+      moreOptionsBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const wasHidden = moreOptionsPopover.classList.contains('hidden');
+        closeAllPopovers();
+        if (wasHidden) moreOptionsPopover.classList.remove('hidden');
+      });
+
+      moreOptionsPopover.addEventListener('click', (e) => {
+        e.stopPropagation();
+      });
+
+      moreOptionsClose.addEventListener('click', () => moreOptionsPopover.classList.add('hidden'));
+
+      autoScrollSpeedInput.addEventListener('input', () => {
+        const val = parseFloat(autoScrollSpeedInput.value);
+        if (!Number.isNaN(val) && val > 0) {
+          state.autoScrollSpeed = val;
+        }
+      });
+
+      autoScrollToggle.addEventListener('click', () => {
+        state.autoScroll = !state.autoScroll;
+        autoScrollToggle.textContent = state.autoScroll ? '✓' : '';
+        updateExportButtonTitle();
+        syncAutoScrollLoop();
+        render();
+      });
+
+      document.getElementById('displayRatioBtn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        const menu = document.getElementById('displayRatioMenu');
+        const widthMenu = document.getElementById('displayWidthMenu');
+        widthMenu.classList.add('hidden');
+        if (menu.classList.contains('hidden')) {
+          populateMenu(menu, RATIOS, (r) => `1:${r}`, state.ratio, setRatio);
+          menu.classList.remove('hidden');
+        } else {
+          menu.classList.add('hidden');
+        }
+      });
+
+      document.getElementById('displayWidthBtn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        const menu = document.getElementById('displayWidthMenu');
+        const ratioMenu = document.getElementById('displayRatioMenu');
+        ratioMenu.classList.add('hidden');
+        if (menu.classList.contains('hidden')) {
+          populateMenu(menu, GRID_WIDTHS, (w) => String(w), state.gridWidth, setGridWidth);
+          menu.classList.remove('hidden');
+        } else {
+          menu.classList.add('hidden');
+        }
+      });
+
+      // Import image into 1024x1024 canvas
+      const importFileInput = document.getElementById('importFileInput');
+      importBtn.addEventListener('click', () => importFileInput.click());
+      importFileInput.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            artCtx.fillStyle = '#FFFFFF';
+            artCtx.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+            artCtx.drawImage(img, 0, 0, CANVAS_SIZE, CANVAS_SIZE);
+            saveHistory();
+            render();
+            showToast('已導入圖片至 1024×1024 畫布');
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+        importFileInput.value = '';
+      });
+
+      // Minimal pure-JS GIF89a encoder (zero external dependencies)
+      function createGifBlob(frames, width, height, delayCs) {
+        const out = [];
+        const writeByte = (b) => out.push(b & 0xFF);
+        const writeWord = (w) => { out.push(w & 0xFF, (w >> 8) & 0xFF); };
+        const writeStr = (s) => { for (let i = 0; i < s.length; i++) out.push(s.charCodeAt(i)); };
+
+        // Build simple 256-color palette from first frame + grating black/white
+        const palette = [];
+        const colorMap = new Map();
+        const addColor = (r, g, b) => {
+          const qr = (r >> 3) << 3;
+          const qg = (g >> 3) << 3;
+          const qb = (b >> 3) << 3;
+          const key = (qr << 16) | (qg << 8) | qb;
+          if (colorMap.has(key)) return colorMap.get(key);
+          if (palette.length < 256) {
+            const idx = palette.length;
+            palette.push([qr, qg, qb]);
+            colorMap.set(key, idx);
+            return idx;
+          }
+          return -1;
+        };
+        addColor(255, 255, 255);
+        addColor(13, 13, 16);
+        addColor(0, 0, 0);
+        for (let f = 0; f < frames.length; f++) {
+          const d = frames[f];
+          for (let i = 0; i < d.length; i += 16) {
+            addColor(d[i], d[i + 1], d[i + 2]);
+          }
+        }
+        while (palette.length < 256) palette.push([0, 0, 0]);
+
+        const nearestColor = (r, g, b) => {
+          const qr = (r >> 3) << 3;
+          const qg = (g >> 3) << 3;
+          const qb = (b >> 3) << 3;
+          const key = (qr << 16) | (qg << 8) | qb;
+          if (colorMap.has(key)) return colorMap.get(key);
+          let best = 0;
+          let bestDist = Infinity;
+          for (let i = 0; i < palette.length; i++) {
+            const p = palette[i];
+            const dr = r - p[0];
+            const dg = g - p[1];
+            const db = b - p[2];
+            const dist = dr * dr + dg * dg + db * db;
+            if (dist < bestDist) {
+              bestDist = dist;
+              best = i;
+            }
+          }
+          return best;
+        };
+
+        // LZW encoder for 8-bit indices (strict GIF89a compliant, exact bit-width sync)
+        const lzwEncode = (indices) => {
+          const minCodeSize = 8;
+          const clearCode = 1 << minCodeSize; // 256
+          const eoiCode = clearCode + 1;      // 257
+          let codeSize = minCodeSize + 1;     // 9
+          let nextCode = eoiCode + 1;         // 258
+          const dict = new Map();
+
+          let bitBuf = 0;
+          let bitLen = 0;
+          const subBuf = [];
+          const flushSub = () => {
+            if (subBuf.length > 0) {
+              writeByte(subBuf.length);
+              for (let i = 0; i < subBuf.length; i++) writeByte(subBuf[i]);
+              subBuf.length = 0;
+            }
+          };
+          const emitCode = (code) => {
+            bitBuf |= (code << bitLen);
+            bitLen += codeSize;
+            while (bitLen >= 8) {
+              subBuf.push(bitBuf & 0xFF);
+              bitBuf >>>= 8;
+              bitLen -= 8;
+              if (subBuf.length === 255) flushSub();
+            }
+          };
+
+          writeByte(minCodeSize);
+          emitCode(clearCode);
+
+          let prefix = indices[0];
+          for (let i = 1; i < indices.length; i++) {
+            const k = indices[i];
+            const key = (prefix << 8) | k;
+            if (dict.has(key)) {
+              prefix = dict.get(key);
+            } else {
+              emitCode(prefix);
+              if (nextCode < 4096) {
+                dict.set(key, nextCode++);
+                if (nextCode === (1 << codeSize) + 1 && codeSize < 12) {
+                  codeSize++;
+                }
+              } else {
+                emitCode(clearCode);
+                dict.clear();
+                codeSize = minCodeSize + 1;
+                nextCode = eoiCode + 1;
+              }
+              prefix = k;
+            }
+          }
+          emitCode(prefix);
+          emitCode(eoiCode);
+          if (bitLen > 0) {
+            subBuf.push(bitBuf & 0xFF);
+          }
+          flushSub();
+          writeByte(0);
+        };
+
+        // GIF Header
+        writeStr('GIF89a');
+        writeWord(width);
+        writeWord(height);
+        writeByte(0xF7); // Global color table flag, 8-bit color
+        writeByte(0);
+        writeByte(0);
+
+        for (let i = 0; i < 256; i++) {
+          writeByte(palette[i][0]);
+          writeByte(palette[i][1]);
+          writeByte(palette[i][2]);
+        }
+
+        // NETSCAPE 2.0 loop extension (infinite loop)
+        writeByte(0x21);
+        writeByte(0xFF);
+        writeByte(11);
+        writeStr('NETSCAPE2.0');
+        writeByte(3);
+        writeByte(1);
+        writeWord(0);
+        writeByte(0);
+
+        for (let f = 0; f < frames.length; f++) {
+          // Graphic Control Extension
+          writeByte(0x21);
+          writeByte(0xF9);
+          writeByte(4);
+          writeByte(0x04);
+          writeWord(delayCs);
+          writeByte(0);
+          writeByte(0);
+
+          // Image Descriptor (full canvas bounds)
+          writeByte(0x2C);
+          writeWord(0);
+          writeWord(0);
+          writeWord(width);
+          writeWord(height);
+          writeByte(0);
+
+          const rgba = frames[f];
+          const indices = new Uint8Array(width * height);
+          for (let i = 0, p = 0; i < rgba.length; i += 4, p++) {
+            indices[p] = nearestColor(rgba[i], rgba[i + 1], rgba[i + 2]);
+          }
+          lzwEncode(indices);
+        }
+
+        writeByte(0x3B);
+        return new Blob([new Uint8Array(out)], { type: 'image/gif' });
+      }
+
+      // Export: PNG when autoScroll is OFF, GIF when autoScroll is ON
+      exportBtn.addEventListener('click', () => {
+        try {
+          if (state.autoScroll) {
+            const totalFrames = getTotalFrames();
+            const gw = state.gridWidth;
+            const period = totalFrames * gw;
+            const speed = Math.max(0.1, Number(state.autoScrollSpeed) || 2);
+            const fps = 15;
+            const delayCs = Math.max(2, Math.round(100 / fps)); // 15 fps (~7cs per frame)
+            const totalDurationSec = totalFrames / speed;
+            const gifFrameCount = Math.max(2, Math.round(totalDurationSec * fps));
+
+            const outSize = CANVAS_SIZE;
+            const outCanvas = document.createElement('canvas');
+            outCanvas.width = outSize;
+            outCanvas.height = outSize;
+            const outCtx = outCanvas.getContext('2d', { willReadFrequently: true });
+
+            const frames = [];
+            for (let i = 0; i < gifFrameCount; i++) {
+              const t = i / fps;
+              const offset = ((speed * gw * t) % period + period) % period;
+
+              outCtx.setTransform(1, 0, 0, 1, 0, 0);
+              outCtx.fillStyle = '#FFFFFF';
+              outCtx.fillRect(0, 0, outSize, outSize);
+              outCtx.drawImage(artCanvas, 0, 0, outSize, outSize);
+
+              outCtx.save();
+              outCtx.beginPath();
+              outCtx.rect(0, 0, outSize, outSize);
+              outCtx.clip();
+              outCtx.fillStyle = '#0D0D10';
+              const barWidth = state.ratio * gw;
+              for (let x = -period + offset; x < outSize + period; x += period) {
+                outCtx.fillRect(x + gw, 0, barWidth, outSize);
+              }
+              outCtx.restore();
+
+              frames.push(outCtx.getImageData(0, 0, outSize, outSize).data);
+            }
+
+            const blob = createGifBlob(frames, outSize, outSize, delayCs);
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.download = `RasterAnimation_1to${state.ratio}_${state.gridWidth}px.gif`;
+            link.href = url;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            showToast(`已導出 1024×1024 GIF (${gifFrameCount} 幀, 15fps)`);
+            return;
+          }
+
+          const outCanvas = document.createElement('canvas');
+          outCanvas.width = CANVAS_SIZE;
+          outCanvas.height = CANVAS_SIZE;
+          const outCtx = outCanvas.getContext('2d');
+          outCtx.fillStyle = '#FFFFFF';
+          outCtx.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+          outCtx.drawImage(artCanvas, 0, 0);
+
+          const fileName = `RasterAnimation_${CANVAS_SIZE}x${CANVAS_SIZE}_1to${state.ratio}_${state.gridWidth}px.png`;
+
+          if (outCanvas.toBlob) {
+            outCanvas.toBlob((blob) => {
+              if (!blob) {
+                showToast('導出失敗，請再試一次');
+                return;
+              }
+              const url = URL.createObjectURL(blob);
+              const link = document.createElement('a');
+              link.download = fileName;
+              link.href = url;
+              document.body.appendChild(link);
+              link.click();
+              document.body.removeChild(link);
+              setTimeout(() => URL.revokeObjectURL(url), 1000);
+              showToast('已導出 1024×1024 純底圖 PNG');
+            }, 'image/png');
+          } else {
+            const link = document.createElement('a');
+            link.download = fileName;
+            link.href = outCanvas.toDataURL('image/png');
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast('已導出 1024×1024 純底圖 PNG');
+          }
+        } catch (err) {
+          console.error(err);
+          showToast('導出失敗，請再試一次');
+        }
+      });
+
+      // Listen for system dark mode changes to re-render canvas background immediately
+      if (darkMediaQuery.addEventListener) {
+        darkMediaQuery.addEventListener('change', () => render());
+      } else if (darkMediaQuery.addListener) {
+        darkMediaQuery.addListener(() => render());
+      }
+
+      // ============================================================
+      // INITIALIZE APP
+      // ============================================================
+      window.addEventListener('resize', resizeViewport);
+      window.addEventListener('load', () => {
+        fitCanvasInitial();
+        resizeViewport();
+        renderFrameTabs();
+        renderBrushList();
+        updateRatioWidthLabels();
+        updateEyeUI();
+        updateModeUI();
+      });
+    })();
+  </script>
+</body>
+</html>
