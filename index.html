@@ -84,6 +84,7 @@
       inset: 0;
       width: 100vw;
       height: 100vh;
+      height: 100dvh;
       display: block;
       touch-action: none;
       cursor: crosshair;
@@ -981,12 +982,13 @@
       function resizeViewport() {
         const dpr = window.devicePixelRatio || 1;
         viewport.width = Math.floor(window.innerWidth * dpr);
-        viewport.height = Math.floor(window.innerHeight * dpr);
+        const viewportHeight = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+      viewport.height = Math.floor(viewportHeight * dpr);
         viewport.style.width = window.innerWidth + 'px';
-        viewport.style.height = window.innerHeight + 'px';
+        viewport.style.height = viewportHeight + 'px';
         vCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-        const minDim = Math.min(window.innerWidth, window.innerHeight);
+        const minDim = Math.min(window.innerWidth, viewportHeight);
         state.cam.minScale = Math.max(0.18, (minDim * 0.55) / CANVAS_SIZE);
         if (state.cam.scale < state.cam.minScale) {
           state.cam.scale = state.cam.minScale;
@@ -2192,6 +2194,7 @@
       // INITIALIZE APP
       // ============================================================
       window.addEventListener('resize', resizeViewport);
+      if (window.visualViewport) window.visualViewport.addEventListener('resize', resizeViewport);
       window.addEventListener('load', () => {
         fitCanvasInitial();
         resizeViewport();
