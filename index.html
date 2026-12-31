@@ -407,7 +407,7 @@
 
     /* Start the smooth vertical zebra stripe glide AFTER the spring bounce finishes */
     #logoBtn.is-expanded .logo-expanded span {
-      animation: zebraGratingGlide 0.68s cubic-bezier(0.25, 0.1, 0.25, 1) 0.25s 1 normal;
+      animation: none;
     }
 
     #logoBtn:not(.is-expanded) .logo-expanded {
@@ -700,7 +700,7 @@
       </div>
     </div>
 
-    <div id="versionLabel" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-30 text-xs font-semibold opacity-50 select-none" style="color: var(--text-secondary);">v1.7.5</div>
+    <div id="versionLabel" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-30 text-xs font-semibold opacity-50 select-none" style="color: var(--text-secondary);">v1.7.6</div>
 
     <!-- Bottom Right: Export Button -->
     <div class="fixed bottom-5 right-5 z-30">
@@ -1388,13 +1388,13 @@
         spans.forEach((sp) => {
           sp.style.animation = 'none';
           void sp.offsetWidth;
-          sp.style.animation = '';
+          sp.style.animation = 'zebraGratingGlide 0.68s cubic-bezier(0.25, 0.1, 0.25, 1) 0s 1 normal';
           sp.style.animationDelay = '0s';
         });
         setTimeout(() => {
           zebraPlaying = false;
           playZebraQueue(logoExpanded);
-        }, 340);
+        }, 260);
       }
 
       logoBtn.addEventListener('click', () => {
