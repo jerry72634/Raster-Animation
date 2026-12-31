@@ -1411,7 +1411,9 @@
         closeAllPopovers();
         if (state.mode === 'create') {
           modeToggleBtn.textContent = '展示';
-          springOpen(createDock);
+          createDock.classList.remove('hidden');
+          { let ds = springStates.get(createDock); if (!ds) { ds = { value: 0.6, velocity: 0, target: 1, raf: null, last: 0, format: scaleFormat, epsilon: 0.0005 }; springStates.set(createDock, ds); } ds.value = 0.6; ds.velocity = 0; }
+          springTo(createDock, 1, (v) => `translateX(-50%) scale(${v})`, 0.0005);
           displayControls.classList.add('hidden');
           eyeBtnWrapper.classList.remove('hidden');
           importBtn.classList.add('hidden');
