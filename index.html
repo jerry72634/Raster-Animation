@@ -533,15 +533,9 @@
       <!-- Anchored Popover: 壓暗其他幀 -->
       <div
         id="eyePopover"
-        class="hidden popover-enter-top absolute right-0 top-0 w-56 g2-popover p-4 z-40" style="transform-origin: top right; background-color: var(--surface-panel); color: var(--text-primary);"
+        class="hidden absolute right-0 top-0 w-56 g2-popover p-4 z-40" style="transform-origin: top right; background-color: var(--surface-panel); color: var(--text-primary);"
       >
         <div class="flex items-center justify-between gap-2 mb-3">
-          <button
-            id="eyePopoverClose"
-            type="button"
-            class="flex h-7 w-7 items-center justify-center g2-pill text-xs font-bold"
-            style="background-color: var(--surface-muted); color: var(--text-primary);"
-          >✕</button>
           <div class="flex items-center gap-2 text-sm font-semibold">
             <span>壓暗其他幀</span>
             <button
@@ -551,6 +545,12 @@
               style="background-color: var(--surface-muted); border-color: var(--border-subtle);"
             ></button>
           </div>
+          <button
+            id="eyePopoverClose"
+            type="button"
+            class="flex h-7 w-7 items-center justify-center g2-pill text-xs font-bold"
+            style="background-color: var(--surface-muted); color: var(--text-primary);"
+          >✕</button>
         </div>
         <!-- Frame visibility checkboxes -->
         <div id="eyeFrameCheckboxes" class="flex flex-wrap items-center gap-2 pt-1"></div>
@@ -663,9 +663,19 @@
       <!-- Anchored Popover: 自動滾動, 分格, 格寬 -->
       <div
         id="moreOptionsPopover"
-        class="hidden popover-enter absolute bottom-0 left-0 w-64 g2-popover p-4 z-40" style="transform-origin: bottom left; background-color: var(--surface-panel); color: var(--text-primary);"
+        class="hidden absolute bottom-0 left-0 w-64 g2-popover p-4 z-40" style="transform-origin: bottom left; background-color: var(--surface-panel); color: var(--text-primary);"
       >
-        <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center justify-between gap-2 text-sm font-semibold pt-1">
+          <div class="relative flex items-center gap-1.5">
+            <span>分格</span>
+            <select id="displayRatioSelect" class="g2-btn g2-card-sm px-2.5 py-1 text-sm font-bold min-w-[46px]" style="background-color: var(--surface-muted); color: var(--text-primary);"><option value="1" selected>1:1</option><option value="2">1:2</option><option value="3">1:3</option><option value="4">1:4</option><option value="5">1:5</option></select>
+          </div>
+          <div class="relative flex items-center gap-1.5">
+            <span>格寬</span>
+            <select id="displayWidthSelect" class="g2-btn g2-card-sm px-2.5 py-1 text-sm font-bold min-w-[42px]" style="background-color: var(--surface-muted); color: var(--text-primary);"><option value="2">2</option><option value="4">4</option><option value="8">8</option><option value="16">16</option><option value="32" selected>32</option><option value="64">64</option></select>
+          </div>
+        </div>
+        <div class="flex items-center justify-between mt-3">
           <button
             id="moreOptionsClose"
             type="button"
@@ -689,16 +699,6 @@
               class="flex h-6 w-6 items-center justify-center rounded-lg border-2 text-xs font-bold"
               style="background-color: var(--surface-muted); border-color: var(--border-subtle);"
             ></button>
-          </div>
-        </div>
-        <div class="flex items-center justify-between gap-2 text-sm font-semibold pt-1">
-          <div class="relative flex items-center gap-1.5">
-            <span>分格</span>
-            <select id="displayRatioSelect" class="g2-btn g2-card-sm px-2.5 py-1 text-sm font-bold min-w-[46px]" style="background-color: var(--surface-muted); color: var(--text-primary);"><option value="1" selected>1:1</option><option value="2">1:2</option><option value="3">1:3</option><option value="4">1:4</option><option value="5">1:5</option></select>
-          </div>
-          <div class="relative flex items-center gap-1.5">
-            <span>格寬</span>
-            <select id="displayWidthSelect" class="g2-btn g2-card-sm px-2.5 py-1 text-sm font-bold min-w-[42px]" style="background-color: var(--surface-muted); color: var(--text-primary);"><option value="2">2</option><option value="4">4</option><option value="8">8</option><option value="16">16</option><option value="32" selected>32</option><option value="64">64</option></select>
           </div>
         </div>
       </div>
@@ -725,7 +725,8 @@
   <!-- ================= CENTERED MODAL: 製作筆刷 (Brush Maker) ================= -->
   <div id="brushModalBackdrop" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/35 backdrop-blur-[2px] p-4">
     <div
-      class="w-full max-w-[340px] g2-modal p-5 popover-enter"
+      id="brushModalCard"
+      class="w-full max-w-[340px] g2-modal p-5"
       style="background-color: var(--surface-panel); color: var(--text-primary);"
     >
       <!-- Header -->
@@ -1215,8 +1216,8 @@
       let didDraw = false;
 
       function closeAllPopovers() {
-        document.getElementById('eyePopover').classList.add('hidden');
-        document.getElementById('moreOptionsPopover').classList.add('hidden');
+        springClose(document.getElementById('eyePopover'));
+        springClose(document.getElementById('moreOptionsPopover'));
       }
 
       viewport.addEventListener('pointerdown', (e) => {
@@ -1401,9 +1402,10 @@
           s.velocity = 0;
           el.style.transform = s.format(s.target);
           s.raf = null;
+          if (s.onDone) { const cb = s.onDone; s.onDone = null; cb(); }
         }
       }
-      function springTo(el, target, format, epsilon) {
+      function springTo(el, target, format, epsilon, onDone) {
         let s = springStates.get(el);
         if (!s) {
           s = { value: target, velocity: 0, target, raf: null, last: 0, format, epsilon };
@@ -1412,6 +1414,7 @@
         s.format = format;
         s.epsilon = epsilon;
         s.target = target;
+        s.onDone = onDone || null;
         if (!s.raf) {
           s.last = performance.now();
           s.raf = requestAnimationFrame((t) => springStep(el, s, t));
@@ -1431,6 +1434,25 @@
         const btn = e.target.closest('button');
         if (btn && !btn.contains(e.relatedTarget)) springTo(btn, 1, scaleFormat, 0.0005);
       });
+
+      // Springy popover open/close: grow from the anchored corner, shrink back into it
+      function springOpen(el) {
+        el.classList.remove('hidden');
+        let s = springStates.get(el);
+        if (!s) { s = { value: 0.6, velocity: 0, target: 1, raf: null, last: 0, format: scaleFormat, epsilon: 0.0005 }; springStates.set(el, s); }
+        s.value = 0.6; s.velocity = 0;
+        el.style.transform = scaleFormat(0.6);
+        springTo(el, 1, scaleFormat, 0.0005);
+      }
+      function springClose(el) {
+        if (el.classList.contains('hidden')) return;
+        springTo(el, 0.6, scaleFormat, 0.0005, () => el.classList.add('hidden'));
+      }
+      function springCloseCard() {
+        const card = document.getElementById('brushModalCard');
+        const backdrop = document.getElementById('brushModalBackdrop');
+        springTo(card, 0.6, scaleFormat, 0.0005, () => backdrop.classList.add('hidden'));
+      }
 
       modeToggleBtn.addEventListener('click', () => {
         state.mode = state.mode === 'create' ? 'display' : 'create';
@@ -1502,15 +1524,15 @@
         e.stopPropagation();
         if (eyePopover.classList.contains('hidden')) {
           closeAllPopovers();
-          eyePopover.classList.remove('hidden');
+          springOpen(eyePopover);
           updateEyeUI();
         } else {
-          eyePopover.classList.add('hidden');
+          springClose(eyePopover);
         }
       });
 
       eyePopoverClose.addEventListener('click', () => {
-        eyePopover.classList.add('hidden');
+        springClose(eyePopover);
       });
 
       dimOthersToggle.addEventListener('click', () => {
@@ -1701,12 +1723,13 @@
         }
         updateBrushModalPreview();
         brushModalBackdrop.classList.remove('hidden');
+        springOpen(document.getElementById('brushModalCard'));
       }
 
       document.getElementById('addBrushBtn').addEventListener('click', () => openBrushModal(null));
-      brushModalClose.addEventListener('click', () => brushModalBackdrop.classList.add('hidden'));
+      brushModalClose.addEventListener('click', () => springCloseCard());
       brushModalBackdrop.addEventListener('click', (e) => {
-        if (e.target === brushModalBackdrop) brushModalBackdrop.classList.add('hidden');
+        if (e.target === brushModalBackdrop) springCloseCard();
       });
 
       document.querySelectorAll('.brush-type-toggle').forEach((btn) => {
@@ -1742,7 +1765,7 @@
           state.activeBrushId = newId;
         }
         renderBrushList();
-        brushModalBackdrop.classList.add('hidden');
+        springCloseCard();
       });
 
       brushDeleteBtn.addEventListener('click', () => {
@@ -1754,7 +1777,7 @@
         state.brushes = state.brushes.filter((b) => b.id !== state.editingBrushId);
         state.activeBrushId = state.brushes[0].id;
         renderBrushList();
-        brushModalBackdrop.classList.add('hidden');
+        springCloseCard();
       });
 
       // ============================================================
@@ -1830,14 +1853,14 @@
         e.stopPropagation();
         const wasHidden = moreOptionsPopover.classList.contains('hidden');
         closeAllPopovers();
-        if (wasHidden) moreOptionsPopover.classList.remove('hidden');
+        if (wasHidden) springOpen(moreOptionsPopover);
       });
 
       moreOptionsPopover.addEventListener('click', (e) => {
         e.stopPropagation();
       });
 
-      moreOptionsClose.addEventListener('click', () => moreOptionsPopover.classList.add('hidden'));
+      moreOptionsClose.addEventListener('click', () => springClose(moreOptionsPopover));
 
       autoScrollSpeedInput.addEventListener('input', () => {
         const val = parseFloat(autoScrollSpeedInput.value);
