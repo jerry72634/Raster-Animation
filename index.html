@@ -1510,30 +1510,33 @@
           const btn = document.createElement('button');
           btn.type = 'button';
           btn.className = `shrink-0 relative flex h-10 w-10 items-center justify-center rounded-full transition active:scale-95 ${
-            isActive ? 'ring-[2.5px] ring-offset-2' : 'ring-1 ring-black/15 dark:ring-white/20'
+            isActive ? '' : 'ring-1 ring-black/15 dark:ring-white/20'
           }`;
-          if (isActive) {
-            btn.style.setProperty('--tw-ring-color', 'var(--ring-active)');
-            btn.style.setProperty('--tw-ring-offset-color', 'var(--surface-panel)');
-          }
+          // iOS-style selected state within the same 40px footprint:
+          // same-colour outer ring, background gap, smaller inner circle.
+          const ringColor = brush.type === 'eraser' ? '#8E8E93' : '#' + brush.color;
+          const innerWrap = (inner) => isActive
+            ? `<span class="absolute inset-0 rounded-full" style="border:3px solid ${ringColor};"></span><span class="relative flex h-[26px] w-[26px] items-center justify-center rounded-full ${brush.type === 'eraser' ? 'checkerboard' : ''}" style="${brush.type === 'eraser' ? '' : `background-color:${ringColor};`}">${inner}</span>`
+            : inner;
+          const numStyle = 'font-family: ui-rounded, system-ui, sans-serif; font-size:11px; font-weight:600; letter-spacing:-0.02em; transform: scale(1.06, 0.92); display:inline-block;';
 
           if (brush.type === 'eraser') {
-            btn.classList.add('checkerboard');
-            btn.innerHTML = `<span class="text-xs font-extrabold text-[#1A1A1E] drop-shadow-[0_1px_1px_rgba(255,255,255,0.9)]">${brush.width}</span>`;
+            if (!isActive) btn.classList.add('checkerboard');
+            btn.innerHTML = innerWrap(`<span class="text-[#1A1A1E] drop-shadow-[0_1px_1px_rgba(255,255,255,0.9)]" style="${numStyle}">${brush.width}</span>`);
           } else if (brush.type === 'bucket') {
-            btn.style.backgroundColor = '#' + brush.color;
+            if (!isActive) btn.style.backgroundColor = '#' + brush.color;
             const fg = getContrastColor(brush.color);
-            btn.innerHTML = `
+            btn.innerHTML = innerWrap(`
               <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="${fg}" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M19 11l-8-8-8.6 8.6a2 2 0 0 0 0 2.8l5.2 5.2c.8.8 2 .8 2.8 0L19 11z" />
                 <path d="M2 13h15" />
                 <path d="M20 14c1.5 1.8 2 3.2 2 4a2 2 0 0 1-4 0c0-.8.5-2.2 2-4z" />
               </svg>
-            `;
+            `);
           } else {
-            btn.style.backgroundColor = '#' + brush.color;
+            if (!isActive) btn.style.backgroundColor = '#' + brush.color;
             btn.style.color = getContrastColor(brush.color);
-            btn.innerHTML = `<span class="text-xs font-bold">${brush.width}</span>`;
+            btn.innerHTML = innerWrap(`<span style="${numStyle}">${brush.width}</span>`);
           }
 
           btn.addEventListener('click', () => {
