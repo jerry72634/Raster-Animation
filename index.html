@@ -533,7 +533,7 @@
       <!-- Anchored Popover: 壓暗其他幀 -->
       <div
         id="eyePopover"
-        class="hidden absolute right-0 top-0 w-56 g2-popover p-4 z-40" style="transform-origin: top right; background-color: var(--surface-panel); color: var(--text-primary);"
+        class="hidden absolute -right-1.5 -top-1.5 w-56 g2-popover p-4 z-40" style="border-radius: 36px; transform-origin: top right; background-color: var(--surface-panel); color: var(--text-primary);"
       >
         <div class="flex items-center justify-between gap-2 mb-3">
           <div class="flex items-center gap-2 text-sm font-semibold">
@@ -548,7 +548,7 @@
           <button
             id="eyePopoverClose"
             type="button"
-            class="flex h-7 w-7 items-center justify-center g2-pill text-xs font-bold"
+            class="flex h-11 w-11 items-center justify-center g2-pill text-base font-bold"
             style="background-color: var(--surface-muted); color: var(--text-primary);"
           >✕</button>
         </div>
@@ -663,7 +663,7 @@
       <!-- Anchored Popover: 自動滾動, 分格, 格寬 -->
       <div
         id="moreOptionsPopover"
-        class="hidden absolute bottom-0 left-0 w-64 g2-popover p-4 z-40" style="transform-origin: bottom left; background-color: var(--surface-panel); color: var(--text-primary);"
+        class="hidden absolute -bottom-1.5 -left-1.5 w-64 g2-popover p-4 z-40" style="border-radius: 36px; transform-origin: bottom left; background-color: var(--surface-panel); color: var(--text-primary);"
       >
         <div class="flex items-center justify-between gap-2 text-sm font-semibold pt-1">
           <div class="relative flex items-center gap-1.5">
@@ -679,7 +679,7 @@
           <button
             id="moreOptionsClose"
             type="button"
-            class="flex h-7 w-7 items-center justify-center g2-pill text-xs font-bold"
+            class="flex h-11 w-11 items-center justify-center g2-pill text-base font-bold"
             style="background-color: var(--surface-muted); color: var(--text-primary);"
           >✕</button>
           <div class="flex items-center gap-2 text-sm font-semibold">
@@ -1445,13 +1445,10 @@
         springTo(el, 1, scaleFormat, 0.0005);
       }
       function springClose(el) {
-        if (el.classList.contains('hidden')) return;
-        springTo(el, 0.6, scaleFormat, 0.0005, () => el.classList.add('hidden'));
+        el.classList.add('hidden');
       }
       function springCloseCard() {
-        const card = document.getElementById('brushModalCard');
-        const backdrop = document.getElementById('brushModalBackdrop');
-        springTo(card, 0.6, scaleFormat, 0.0005, () => backdrop.classList.add('hidden'));
+        document.getElementById('brushModalBackdrop').classList.add('hidden');
       }
 
       modeToggleBtn.addEventListener('click', () => {
