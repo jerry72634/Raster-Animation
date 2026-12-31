@@ -700,7 +700,7 @@
       </div>
     </div>
 
-    <div id="versionLabel" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-30 text-xs font-semibold opacity-50 select-none" style="color: var(--text-secondary);">v1.7.3</div>
+    <div id="versionLabel" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-30 text-xs font-semibold opacity-50 select-none" style="color: var(--text-secondary);">v1.7.4</div>
 
     <!-- Bottom Right: Export Button -->
     <div class="fixed bottom-5 right-5 z-30">
@@ -1378,21 +1378,22 @@
           void sp.offsetWidth;
           sp.style.animation = '';
           sp.style.animationDelay = zebraFirst ? '' : '0s';
-          sp.style.animationDuration = zebraFirst ? '' : '0.34s';
         });
         zebraFirst = false;
-        const onEnd = () => {
-          spans[0].removeEventListener('animationend', onEnd);
+        // Next queued glide starts halfway through this one (interval halved, speed unchanged)
+        setTimeout(() => {
           zebraPlaying = false;
           if (zebraQueue > 0) {
             playZebraQueue(logoExpanded);
           } else {
-            zebraFirst = true;
-            clearTimeout(logoTimer);
-            logoTimer = setTimeout(() => logoBtn.classList.remove('is-expanded'), 2000);
+            setTimeout(() => {
+              if (zebraQueue > 0) { playZebraQueue(logoExpanded); return; }
+              zebraFirst = true;
+              clearTimeout(logoTimer);
+              logoTimer = setTimeout(() => logoBtn.classList.remove('is-expanded'), 2000);
+            }, 340);
           }
-        };
-        spans[0].addEventListener('animationend', onEnd);
+        }, zebraFirst ? 590 : 340);
       }
 
       logoBtn.addEventListener('click', () => {
