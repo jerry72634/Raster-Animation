@@ -542,7 +542,7 @@
             <span>壓暗其他幀</span>
           </div>
           <button
-            id="eyePopoverClose"
+            id="eyePopoverClose" style="margin: -8px -8px 0 0;"
             type="button"
             class="flex h-11 w-11 items-center justify-center g2-pill text-[22px] font-bold leading-none"
             style="background-color: var(--surface-muted); color: var(--text-primary);"
@@ -673,7 +673,7 @@
         </div>
         <div class="flex items-center justify-between mt-3 pr-2 pb-1">
           <button
-            id="moreOptionsClose"
+            id="moreOptionsClose" style="margin: 0 0 -8px -8px;"
             type="button"
             class="flex h-11 w-11 items-center justify-center g2-pill text-[22px] font-bold leading-none"
             style="background-color: var(--surface-muted); color: var(--text-primary);"
@@ -1349,6 +1349,12 @@
         ls.value = 0.76; ls.velocity = 0;
         logoExpanded.style.transform = scaleFormat(0.76);
         springTo(logoExpanded, 1, scaleFormat, 0.0005);
+        // Restart zebra glide so repeat clicks can chain it
+        logoExpanded.querySelectorAll('span').forEach((sp) => {
+          sp.style.animation = 'none';
+          void sp.offsetWidth;
+          sp.style.animation = '';
+        });
 
         clearTimeout(logoTimer);
         logoTimer = setTimeout(() => {
