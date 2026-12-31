@@ -420,20 +420,24 @@
 
     /* Segmented control for frame tabs */
     .segmented-track {
+      position: relative;
       background-color: var(--surface-muted);
       border-radius: 9999px;
       padding: 3px;
     }
-    .segmented-item-active {
+    .segmented-indicator {
+      position: absolute;
+      top: 3px;
+      bottom: 3px;
+      left: 0;
       background-color: #FFFFFF;
-      color: #1A1A1E;
+      border-radius: 9999px;
       box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), width 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
     }
-    @media (prefers-color-scheme: dark) {
-      .segmented-item-active {
-        background-color: #FFFFFF;
-        color: #1A1A1E;
-      }
+    .segmented-item-active {
+      color: #1A1A1E;
     }
 
     /* Popover fade/scale transition */
@@ -1466,16 +1470,23 @@
       // ============================================================
       function renderFrameTabs() {
         const container = document.getElementById('frameTabs');
+        const prevIndex = container.dataset.activeIndex !== undefined ? Number(container.dataset.activeIndex) : null;
+        const prevTotal = container.dataset.total !== undefined ? Number(container.dataset.total) : null;
         container.innerHTML = '';
         const total = getTotalFrames();
         if (state.currentFrame >= total) state.currentFrame = 0;
 
+        const indicator = document.createElement('div');
+        indicator.className = 'segmented-indicator';
+        container.appendChild(indicator);
+
+        const tabs = [];
         for (let i = 0; i < total; i++) {
           const isActive = i === state.currentFrame;
           const tab = document.createElement('button');
           tab.type = 'button';
           tab.textContent = `1/${i + 1}`;
-          tab.className = `g2-pill px-4 py-1 text-sm font-bold whitespace-nowrap transition-all duration-150 ${
+          tab.className = `relative z-10 g2-pill px-4 py-1 text-sm font-bold whitespace-nowrap transition-colors duration-200 ${
             isActive ? 'segmented-item-active' : 'hover:opacity-80'
           }`;
           if (!isActive) {
@@ -1489,7 +1500,30 @@
             render();
           });
           container.appendChild(tab);
+          tabs.push(tab);
         }
+
+        const place = (idx, animate) => {
+          const t = tabs[idx];
+          if (!t) return;
+          if (!animate) indicator.style.transition = 'none';
+          indicator.style.width = t.offsetWidth + 'px';
+          indicator.style.transform = `translateX(${t.offsetLeft}px)`;
+          if (!animate) {
+            void indicator.offsetWidth;
+            indicator.style.transition = '';
+          }
+        };
+        // Slide from previous tab when only the selection changed;
+        // snap when frame count changed or on first render.
+        if (prevIndex !== null && prevTotal === total && prevIndex !== state.currentFrame && tabs[prevIndex]) {
+          place(prevIndex, false);
+          requestAnimationFrame(() => place(state.currentFrame, true));
+        } else {
+          place(state.currentFrame, false);
+        }
+        container.dataset.activeIndex = String(state.currentFrame);
+        container.dataset.total = String(total);
       }
 
       // ============================================================
