@@ -480,7 +480,6 @@
   <input id="importFileInput" type="file" accept="image/*" class="hidden" />
 
   <!-- Floating Toast Message -->
-  <div id="toast" class="pointer-events-none fixed left-1/2 top-20 z-50 -translate-x-1/2 g2-pill bg-black/80 px-5 py-2.5 text-sm font-medium text-white opacity-0 transition-opacity duration-200"></div>
 
   <!-- ================= TOP CENTER LOGO (Bouncy Spring Expand + Soft Glow Return) ================= -->
   <div class="logo-wrapper">
@@ -700,7 +699,6 @@
       </div>
     </div>
 
-    <div id="versionLabel" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-30 text-xs font-semibold opacity-50 select-none" style="color: var(--text-secondary);">v1.7.6</div>
 
     <!-- Bottom Right: Export Button -->
     <div class="fixed bottom-5 right-5 z-30">
@@ -1225,10 +1223,6 @@
         springClose(document.getElementById('moreOptionsPopover'));
       }
 
-      document.getElementById('versionLabel').addEventListener('click', (e) => {
-        e.currentTarget.style.display = 'none';
-      });
-
       let lastBlankTap = 0;
       viewport.addEventListener('pointerdown', (e) => {
         const pt0 = screenToCanvas(e.clientX, e.clientY);
@@ -1351,14 +1345,7 @@
       // ============================================================
       // UI HELPERS & TOAST
       // ============================================================
-      let toastTimer = null;
-      function showToast(msg) {
-        const el = document.getElementById('toast');
-        el.textContent = msg;
-        el.classList.remove('opacity-0');
-        clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => el.classList.add('opacity-0'), 1800);
-      }
+      function showToast(msg) {}
 
       // ============================================================
       // LOGO INTERACTION: Bouncy Spring Expand -> 2s -> Soft Glow Fade Back
@@ -1424,7 +1411,7 @@
         closeAllPopovers();
         if (state.mode === 'create') {
           modeToggleBtn.textContent = '展示';
-          createDock.classList.remove('hidden');
+          springOpen(createDock);
           displayControls.classList.add('hidden');
           eyeBtnWrapper.classList.remove('hidden');
           importBtn.classList.add('hidden');
@@ -1433,6 +1420,7 @@
           modeToggleBtn.textContent = '製作';
           createDock.classList.add('hidden');
           displayControls.classList.remove('hidden');
+          displayControls.querySelectorAll(':scope > div').forEach((el) => springOpen(el));
           eyeBtnWrapper.classList.add('hidden');
           importBtn.classList.remove('hidden');
           viewport.style.cursor = 'ew-resize';
