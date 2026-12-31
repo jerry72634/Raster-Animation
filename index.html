@@ -433,13 +433,21 @@
       background-color: #FFFFFF;
       border-radius: 9999px;
       box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
-      transition: transform 0.1s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
       will-change: transform;
       pointer-events: none;
     }
     .segmented-item-active {
       color: #1A1A1E;
     }
+
+    @keyframes modeBounce {
+      0% { transform: scale(0.92); }
+      55% { transform: scale(1.05); }
+      75% { transform: scale(0.985); }
+      100% { transform: scale(1); }
+    }
+    .mode-bounce { animation: modeBounce 0.35s cubic-bezier(0.34, 1.56, 0.64, 1); }
 
     /* Popover fade/scale transition */
     .popover-enter {
@@ -1382,6 +1390,9 @@
       modeToggleBtn.addEventListener('click', () => {
         state.mode = state.mode === 'create' ? 'display' : 'create';
         updateModeUI();
+        modeToggleBtn.classList.remove('mode-bounce');
+        void modeToggleBtn.offsetWidth;
+        modeToggleBtn.classList.add('mode-bounce');
       });
 
       // ============================================================
@@ -1497,19 +1508,21 @@
           }
           container.dataset.total = String(total);
           // Measure once after build; tabs are equal width.
-          const first = container.querySelectorAll('button')[0];
-          container.dataset.tabWidth = String(first.offsetWidth);
-          container.dataset.tabStep = String(first.offsetWidth + 2); // gap-0.5 = 2px
-          container.dataset.tabLeft = String(first.offsetLeft);
+          const btns = container.querySelectorAll('button');
+          container.dataset.tabPositions = JSON.stringify(Array.from(btns, (b) => b.offsetLeft));
+          container.dataset.tabWidths = JSON.stringify(Array.from(btns, (b) => b.offsetWidth));
           indicator.style.transition = 'none';
-          indicator.style.width = first.offsetWidth + 'px';
-          indicator.style.transform = `translateX(${Number(container.dataset.tabLeft) + state.currentFrame * Number(container.dataset.tabStep)}px)`;
+          indicator.style.width = btns[state.currentFrame].offsetWidth + 'px';
+          indicator.style.transform = `translateX(${btns[state.currentFrame].offsetLeft}px)`;
           void indicator.offsetWidth;
           indicator.style.transition = '';
         }
 
         const indicator = container.querySelector('.segmented-indicator');
-        indicator.style.transform = `translateX(${Number(container.dataset.tabLeft) + state.currentFrame * Number(container.dataset.tabStep)}px)`;
+        const positions = JSON.parse(container.dataset.tabPositions);
+        const widths = JSON.parse(container.dataset.tabWidths);
+        indicator.style.width = widths[state.currentFrame] + 'px';
+        indicator.style.transform = `translateX(${positions[state.currentFrame]}px)`;
         container.querySelectorAll('button').forEach((tab, i) => {
           const isActive = i === state.currentFrame;
           tab.classList.toggle('segmented-item-active', isActive);
