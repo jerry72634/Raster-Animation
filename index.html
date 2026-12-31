@@ -441,18 +441,18 @@
       color: #1A1A1E;
     }
 
-    /* iOS-style press: hold to grow, release to spring back with overshoot */
+    /* iOS-style press: hold to shrink, release springs back past 1 then settles */
     #modeToggleBtn {
       transform: scale(1);
-      transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+      transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
       user-select: none;
       -webkit-user-select: none;
       -webkit-tap-highlight-color: transparent;
       touch-action: manipulation;
     }
     #modeToggleBtn:active {
-      transform: scale(1.08);
-      transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1);
+      transform: scale(0.92);
+      transition: transform 0.1s ease-out;
     }
 
     /* Popover fade/scale transition */
