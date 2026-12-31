@@ -700,7 +700,7 @@
       </div>
     </div>
 
-    <div id="versionLabel" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-30 text-xs font-semibold opacity-50 select-none" style="color: var(--text-secondary);">v1.7.4</div>
+    <div id="versionLabel" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-30 text-xs font-semibold opacity-50 select-none" style="color: var(--text-secondary);">v1.7.5</div>
 
     <!-- Bottom Right: Export Button -->
     <div class="fixed bottom-5 right-5 z-30">
@@ -1367,9 +1367,21 @@
       let logoTimer = null;
       let zebraQueue = 0;
       let zebraPlaying = false;
-      let zebraFirst = true;
+      let zebraHoldTimer = null;
+      function queueZebra(logoExpanded) {
+        zebraQueue++;
+        clearTimeout(logoTimer);
+        clearTimeout(zebraHoldTimer);
+        // Hold: wait until clicking stops, then fire all queued glides
+        zebraHoldTimer = setTimeout(() => playZebraQueue(logoExpanded), 400);
+      }
       function playZebraQueue(logoExpanded) {
-        if (zebraPlaying || zebraQueue <= 0) return;
+        if (zebraPlaying) return;
+        if (zebraQueue <= 0) {
+          clearTimeout(logoTimer);
+          logoTimer = setTimeout(() => logoBtn.classList.remove('is-expanded'), 2000);
+          return;
+        }
         zebraPlaying = true;
         zebraQueue--;
         const spans = logoExpanded.querySelectorAll('span');
@@ -1377,23 +1389,12 @@
           sp.style.animation = 'none';
           void sp.offsetWidth;
           sp.style.animation = '';
-          sp.style.animationDelay = zebraFirst ? '' : '0s';
+          sp.style.animationDelay = '0s';
         });
-        zebraFirst = false;
-        // Next queued glide starts halfway through this one (interval halved, speed unchanged)
         setTimeout(() => {
           zebraPlaying = false;
-          if (zebraQueue > 0) {
-            playZebraQueue(logoExpanded);
-          } else {
-            setTimeout(() => {
-              if (zebraQueue > 0) { playZebraQueue(logoExpanded); return; }
-              zebraFirst = true;
-              clearTimeout(logoTimer);
-              logoTimer = setTimeout(() => logoBtn.classList.remove('is-expanded'), 2000);
-            }, 340);
-          }
-        }, zebraFirst ? 590 : 340);
+          playZebraQueue(logoExpanded);
+        }, 340);
       }
 
       logoBtn.addEventListener('click', () => {
@@ -1405,8 +1406,7 @@
         logoExpanded.style.transform = scaleFormat(0.76);
         springTo(logoExpanded, 1, scaleFormat, 0.0005);
         // Queue zebra glides: rapid clicks stack up and play back to back
-        zebraQueue++;
-        playZebraQueue(logoExpanded);
+        queueZebra(logoExpanded);
 
         clearTimeout(logoTimer);
       });
