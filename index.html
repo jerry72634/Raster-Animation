@@ -1342,6 +1342,7 @@
       let logoTimer = null;
       let zebraQueue = 0;
       let zebraPlaying = false;
+      let zebraFirst = true;
       function playZebraQueue(logoExpanded) {
         if (zebraPlaying || zebraQueue <= 0) return;
         zebraPlaying = true;
@@ -1351,11 +1352,19 @@
           sp.style.animation = 'none';
           void sp.offsetWidth;
           sp.style.animation = '';
+          sp.style.animationDelay = zebraFirst ? '' : '0s';
         });
+        zebraFirst = false;
         const onEnd = () => {
           spans[0].removeEventListener('animationend', onEnd);
           zebraPlaying = false;
-          playZebraQueue(logoExpanded);
+          if (zebraQueue > 0) {
+            playZebraQueue(logoExpanded);
+          } else {
+            zebraFirst = true;
+            clearTimeout(logoTimer);
+            logoTimer = setTimeout(() => logoBtn.classList.remove('is-expanded'), 2000);
+          }
         };
         spans[0].addEventListener('animationend', onEnd);
       }
