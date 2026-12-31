@@ -536,24 +536,24 @@
         class="hidden absolute -right-1.5 -top-1.5 w-56 g2-popover p-4 z-40" style="border-radius: 36px; transform-origin: top right; background-color: var(--surface-panel); color: var(--text-primary);"
       >
         <div class="flex items-center justify-between gap-2 mb-3">
-          <div class="flex items-center gap-2 text-sm font-semibold">
-            <span>壓暗其他幀</span>
+          <div class="flex items-center gap-2 text-sm font-semibold pl-2 pt-1">
             <button
               id="dimOthersToggle"
               type="button"
               class="flex h-6 w-6 items-center justify-center rounded-lg border-2 text-xs font-bold"
               style="background-color: var(--surface-muted); border-color: var(--border-subtle);"
             ></button>
+            <span>壓暗其他幀</span>
           </div>
           <button
             id="eyePopoverClose"
             type="button"
-            class="flex h-11 w-11 items-center justify-center g2-pill text-base font-bold"
+            class="flex h-11 w-11 items-center justify-center g2-pill text-[22px] font-bold leading-none"
             style="background-color: var(--surface-muted); color: var(--text-primary);"
           >✕</button>
         </div>
         <!-- Frame visibility checkboxes -->
-        <div id="eyeFrameCheckboxes" class="flex flex-wrap items-center gap-2 pt-1"></div>
+        <div id="eyeFrameCheckboxes" class="flex flex-wrap items-center gap-2 pt-1 pl-2 pb-1"></div>
       </div>
     </div>
 
@@ -665,7 +665,7 @@
         id="moreOptionsPopover"
         class="hidden absolute -bottom-1.5 -left-1.5 w-64 g2-popover p-4 z-40" style="border-radius: 36px; transform-origin: bottom left; background-color: var(--surface-panel); color: var(--text-primary);"
       >
-        <div class="flex items-center justify-between gap-2 text-sm font-semibold pt-1">
+        <div class="flex items-center justify-between gap-2 text-sm font-semibold pt-1 px-2">
           <div class="relative flex items-center gap-1.5">
             <span>分格</span>
             <select id="displayRatioSelect" class="g2-btn g2-card-sm px-2.5 py-1 text-sm font-bold min-w-[46px]" style="background-color: var(--surface-muted); color: var(--text-primary);"><option value="1" selected>1:1</option><option value="2">1:2</option><option value="3">1:3</option><option value="4">1:4</option><option value="5">1:5</option></select>
@@ -675,11 +675,11 @@
             <select id="displayWidthSelect" class="g2-btn g2-card-sm px-2.5 py-1 text-sm font-bold min-w-[42px]" style="background-color: var(--surface-muted); color: var(--text-primary);"><option value="2">2</option><option value="4">4</option><option value="8">8</option><option value="16">16</option><option value="32" selected>32</option><option value="64">64</option></select>
           </div>
         </div>
-        <div class="flex items-center justify-between mt-3">
+        <div class="flex items-center justify-between mt-3 pr-2 pb-1">
           <button
             id="moreOptionsClose"
             type="button"
-            class="flex h-11 w-11 items-center justify-center g2-pill text-base font-bold"
+            class="flex h-11 w-11 items-center justify-center g2-pill text-[22px] font-bold leading-none"
             style="background-color: var(--surface-muted); color: var(--text-primary);"
           >✕</button>
           <div class="flex items-center gap-2 text-sm font-semibold">
