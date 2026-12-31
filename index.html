@@ -433,7 +433,8 @@
       background-color: #FFFFFF;
       border-radius: 9999px;
       box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
-      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), width 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
       pointer-events: none;
     }
     .segmented-item-active {
@@ -1470,60 +1471,50 @@
       // ============================================================
       function renderFrameTabs() {
         const container = document.getElementById('frameTabs');
-        const prevIndex = container.dataset.activeIndex !== undefined ? Number(container.dataset.activeIndex) : null;
-        const prevTotal = container.dataset.total !== undefined ? Number(container.dataset.total) : null;
-        container.innerHTML = '';
         const total = getTotalFrames();
         if (state.currentFrame >= total) state.currentFrame = 0;
 
-        const indicator = document.createElement('div');
-        indicator.className = 'segmented-indicator';
-        container.appendChild(indicator);
+        // Persistent DOM: rebuild only when frame count changes.
+        // Selection changes only move the indicator via transform.
+        if (container.dataset.total !== String(total) || !container.querySelector('.segmented-indicator')) {
+          container.innerHTML = '';
+          const indicator = document.createElement('div');
+          indicator.className = 'segmented-indicator';
+          container.appendChild(indicator);
+          for (let i = 0; i < total; i++) {
+            const tab = document.createElement('button');
+            tab.type = 'button';
+            tab.textContent = `1/${i + 1}`;
+            tab.className = 'relative z-10 g2-pill px-4 py-1 text-sm font-bold whitespace-nowrap transition-colors duration-200 hover:opacity-80';
+            tab.addEventListener('click', () => {
+              state.currentFrame = i;
+              state.visibleFrames[i] = true;
+              renderFrameTabs();
+              updateEyeUI();
+              render();
+            });
+            container.appendChild(tab);
+          }
+          container.dataset.total = String(total);
+          // Measure once after build; tabs are equal width.
+          const first = container.querySelectorAll('button')[0];
+          container.dataset.tabWidth = String(first.offsetWidth);
+          container.dataset.tabStep = String(first.offsetWidth + 2); // gap-0.5 = 2px
+          container.dataset.tabLeft = String(first.offsetLeft);
+          indicator.style.transition = 'none';
+          indicator.style.width = first.offsetWidth + 'px';
+          indicator.style.transform = `translateX(${Number(container.dataset.tabLeft) + state.currentFrame * Number(container.dataset.tabStep)}px)`;
+          void indicator.offsetWidth;
+          indicator.style.transition = '';
+        }
 
-        const tabs = [];
-        for (let i = 0; i < total; i++) {
+        const indicator = container.querySelector('.segmented-indicator');
+        indicator.style.transform = `translateX(${Number(container.dataset.tabLeft) + state.currentFrame * Number(container.dataset.tabStep)}px)`;
+        container.querySelectorAll('button').forEach((tab, i) => {
           const isActive = i === state.currentFrame;
-          const tab = document.createElement('button');
-          tab.type = 'button';
-          tab.textContent = `1/${i + 1}`;
-          tab.className = `relative z-10 g2-pill px-4 py-1 text-sm font-bold whitespace-nowrap transition-colors duration-200 ${
-            isActive ? 'segmented-item-active' : 'hover:opacity-80'
-          }`;
-          if (!isActive) {
-            tab.style.color = 'var(--text-secondary)';
-          }
-          tab.addEventListener('click', () => {
-            state.currentFrame = i;
-            state.visibleFrames[i] = true;
-            renderFrameTabs();
-            updateEyeUI();
-            render();
-          });
-          container.appendChild(tab);
-          tabs.push(tab);
-        }
-
-        const place = (idx, animate) => {
-          const t = tabs[idx];
-          if (!t) return;
-          if (!animate) indicator.style.transition = 'none';
-          indicator.style.width = t.offsetWidth + 'px';
-          indicator.style.transform = `translateX(${t.offsetLeft}px)`;
-          if (!animate) {
-            void indicator.offsetWidth;
-            indicator.style.transition = '';
-          }
-        };
-        // Slide from previous tab when only the selection changed;
-        // snap when frame count changed or on first render.
-        if (prevIndex !== null && prevTotal === total && prevIndex !== state.currentFrame && tabs[prevIndex]) {
-          place(prevIndex, false);
-          requestAnimationFrame(() => place(state.currentFrame, true));
-        } else {
-          place(state.currentFrame, false);
-        }
-        container.dataset.activeIndex = String(state.currentFrame);
-        container.dataset.total = String(total);
+          tab.classList.toggle('segmented-item-active', isActive);
+          tab.style.color = isActive ? '' : 'var(--text-secondary)';
+        });
       }
 
       // ============================================================
