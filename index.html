@@ -407,7 +407,7 @@
 
     /* Start the smooth vertical zebra stripe glide AFTER the spring bounce finishes */
     #logoBtn.is-expanded .logo-expanded span {
-      animation: zebraGratingGlide 0.68s cubic-bezier(0.25, 0.1, 0.25, 1) 0.62s 1 normal;
+      animation: zebraGratingGlide 0.68s cubic-bezier(0.25, 0.1, 0.25, 1) 0.25s 1 normal;
     }
 
     #logoBtn:not(.is-expanded) .logo-expanded {
@@ -1340,6 +1340,25 @@
       // ============================================================
       const logoBtn = document.getElementById('logoBtn');
       let logoTimer = null;
+      let zebraQueue = 0;
+      let zebraPlaying = false;
+      function playZebraQueue(logoExpanded) {
+        if (zebraPlaying || zebraQueue <= 0) return;
+        zebraPlaying = true;
+        zebraQueue--;
+        const spans = logoExpanded.querySelectorAll('span');
+        spans.forEach((sp) => {
+          sp.style.animation = 'none';
+          void sp.offsetWidth;
+          sp.style.animation = '';
+        });
+        const onEnd = () => {
+          spans[0].removeEventListener('animationend', onEnd);
+          zebraPlaying = false;
+          playZebraQueue(logoExpanded);
+        };
+        spans[0].addEventListener('animationend', onEnd);
+      }
 
       logoBtn.addEventListener('click', () => {
         logoBtn.classList.add('is-expanded');
@@ -1349,12 +1368,9 @@
         ls.value = 0.76; ls.velocity = 0;
         logoExpanded.style.transform = scaleFormat(0.76);
         springTo(logoExpanded, 1, scaleFormat, 0.0005);
-        // Restart zebra glide so repeat clicks can chain it
-        logoExpanded.querySelectorAll('span').forEach((sp) => {
-          sp.style.animation = 'none';
-          void sp.offsetWidth;
-          sp.style.animation = '';
-        });
+        // Queue zebra glides: rapid clicks stack up and play back to back
+        zebraQueue++;
+        playZebraQueue(logoExpanded);
 
         clearTimeout(logoTimer);
         logoTimer = setTimeout(() => {
