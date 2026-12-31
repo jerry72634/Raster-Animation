@@ -700,6 +700,8 @@
       </div>
     </div>
 
+    <div id="versionLabel" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-30 text-xs font-semibold opacity-50 select-none" style="color: var(--text-secondary);">v1.7.2</div>
+
     <!-- Bottom Right: Export Button -->
     <div class="fixed bottom-5 right-5 z-30">
       <button
@@ -1216,7 +1218,23 @@
         springClose(document.getElementById('moreOptionsPopover'));
       }
 
+      document.getElementById('versionLabel').addEventListener('click', (e) => {
+        e.currentTarget.style.display = 'none';
+      });
+
+      let lastBlankTap = 0;
       viewport.addEventListener('pointerdown', (e) => {
+        const pt0 = screenToCanvas(e.clientX, e.clientY);
+        if (pt0.x < 0 || pt0.x > CANVAS_SIZE || pt0.y < 0 || pt0.y > CANVAS_SIZE) {
+          const now = performance.now();
+          if (now - lastBlankTap < 350) {
+            fitCanvasInitial();
+            render();
+            lastBlankTap = 0;
+          } else {
+            lastBlankTap = now;
+          }
+        }
         closeAllPopovers();
         viewport.setPointerCapture(e.pointerId);
         activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
