@@ -700,7 +700,7 @@
       </div>
     </div>
 
-    <div id="versionLabel" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-30 text-xs font-semibold opacity-50 select-none" style="color: var(--text-secondary);">v1.7.2</div>
+    <div id="versionLabel" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-30 text-xs font-semibold opacity-50 select-none" style="color: var(--text-secondary);">v1.7.3</div>
 
     <!-- Bottom Right: Export Button -->
     <div class="fixed bottom-5 right-5 z-30">
@@ -969,9 +969,16 @@
 
       function fitCanvasInitial() {
         const minDim = Math.min(window.innerWidth, window.innerHeight);
-        state.cam.scale = (minDim * 0.82) / CANVAS_SIZE;
-        state.cam.x = window.innerWidth / 2;
-        state.cam.y = window.innerHeight / 2;
+        if (window.innerWidth < 768) {
+          // Phone: larger, raised. Proportional, not fixed pixels.
+          state.cam.scale = (window.innerWidth * 0.95) / CANVAS_SIZE;
+          state.cam.x = window.innerWidth / 2;
+          state.cam.y = window.innerHeight * 0.42;
+        } else {
+          state.cam.scale = (minDim * 0.82) / CANVAS_SIZE;
+          state.cam.x = window.innerWidth / 2;
+          state.cam.y = window.innerHeight / 2;
+        }
         state.cam.rotation = 0;
       }
 
@@ -1371,6 +1378,7 @@
           void sp.offsetWidth;
           sp.style.animation = '';
           sp.style.animationDelay = zebraFirst ? '' : '0s';
+          sp.style.animationDuration = zebraFirst ? '' : '0.34s';
         });
         zebraFirst = false;
         const onEnd = () => {
@@ -1400,9 +1408,6 @@
         playZebraQueue(logoExpanded);
 
         clearTimeout(logoTimer);
-        logoTimer = setTimeout(() => {
-          logoBtn.classList.remove('is-expanded');
-        }, 2000);
       });
 
       // ============================================================
