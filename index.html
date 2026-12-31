@@ -620,35 +620,13 @@
       <!-- 分格 Selector -->
       <div class="relative flex items-center gap-1.5">
         <span>分格</span>
-        <button
-          id="ratioBtn"
-          type="button"
-          class="g2-btn g2-card-sm px-3 py-1.5 text-sm font-bold min-w-[48px]"
-          style="background-color: var(--surface-muted); color: var(--text-primary);"
-        >1:1</button>
-        <!-- Anchored Ratio Menu -->
-        <div
-          id="ratioMenu"
-          class="hidden popover-enter-center absolute bottom-11 left-1/2 -translate-x-1/2 w-28 g2-popover py-1.5 z-40"
-          style="background-color: var(--surface-panel); color: var(--text-primary);"
-        ></div>
+        <select id="ratioSelect" class="g2-btn g2-card-sm px-3 py-1.5 text-sm font-bold min-w-[48px]" style="background-color: var(--surface-muted); color: var(--text-primary);"><option value="1" selected>1:1</option><option value="2">1:2</option><option value="3">1:3</option><option value="4">1:4</option><option value="5">1:5</option></select>
       </div>
 
       <!-- 格寬 Selector -->
       <div class="relative flex items-center gap-1.5">
         <span>格寬</span>
-        <button
-          id="widthBtn"
-          type="button"
-          class="g2-btn g2-card-sm px-3 py-1.5 text-sm font-bold min-w-[44px]"
-          style="background-color: var(--surface-muted); color: var(--text-primary);"
-        >32</button>
-        <!-- Anchored Width Menu -->
-        <div
-          id="widthMenu"
-          class="hidden popover-enter-center absolute bottom-11 left-1/2 -translate-x-1/2 w-28 g2-popover py-1.5 z-40"
-          style="background-color: var(--surface-panel); color: var(--text-primary);"
-        ></div>
+        <select id="widthSelect" class="g2-btn g2-card-sm px-3 py-1.5 text-sm font-bold min-w-[44px]" style="background-color: var(--surface-muted); color: var(--text-primary);"><option value="2">2</option><option value="4">4</option><option value="8">8</option><option value="16">16</option><option value="32" selected>32</option><option value="64">64</option></select>
       </div>
     </div>
   </div>
@@ -706,31 +684,11 @@
         <div class="flex items-center justify-between gap-2 text-sm font-semibold pt-1">
           <div class="relative flex items-center gap-1.5">
             <span>分格</span>
-            <button
-              id="displayRatioBtn"
-              type="button"
-              class="g2-btn g2-card-sm px-2.5 py-1 text-sm font-bold min-w-[46px]"
-              style="background-color: var(--surface-muted); color: var(--text-primary);"
-            >1:1</button>
-            <div
-              id="displayRatioMenu"
-              class="hidden popover-enter absolute bottom-10 left-0 w-28 g2-popover py-1.5 z-50"
-              style="background-color: var(--surface-panel); color: var(--text-primary);"
-            ></div>
+            <select id="displayRatioSelect" class="g2-btn g2-card-sm px-2.5 py-1 text-sm font-bold min-w-[46px]" style="background-color: var(--surface-muted); color: var(--text-primary);"><option value="1" selected>1:1</option><option value="2">1:2</option><option value="3">1:3</option><option value="4">1:4</option><option value="5">1:5</option></select>
           </div>
           <div class="relative flex items-center gap-1.5">
             <span>格寬</span>
-            <button
-              id="displayWidthBtn"
-              type="button"
-              class="g2-btn g2-card-sm px-2.5 py-1 text-sm font-bold min-w-[42px]"
-              style="background-color: var(--surface-muted); color: var(--text-primary);"
-            >32</button>
-            <div
-              id="displayWidthMenu"
-              class="hidden popover-enter absolute bottom-10 right-0 w-28 g2-popover py-1.5 z-50"
-              style="background-color: var(--surface-panel); color: var(--text-primary);"
-            ></div>
+            <select id="displayWidthSelect" class="g2-btn g2-card-sm px-2.5 py-1 text-sm font-bold min-w-[42px]" style="background-color: var(--surface-muted); color: var(--text-primary);"><option value="2">2</option><option value="4">4</option><option value="8">8</option><option value="16">16</option><option value="32" selected>32</option><option value="64">64</option></select>
           </div>
         </div>
       </div>
@@ -867,7 +825,7 @@
       // ============================================================
       const CANVAS_SIZE = 1024; // Fixed 1024x1024 logical canvas
       const RATIOS = [1, 2, 3, 4, 5]; // 1:1 to 1:5
-      const GRID_WIDTHS = [4, 8, 16, 32, 64]; // pixel widths
+      const GRID_WIDTHS = [2, 4, 8, 16, 32, 64]; // pixel widths
       const MAX_HISTORY = 25;
 
       const darkMediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
@@ -875,7 +833,7 @@
       const state = {
         mode: 'create', // 'create' | 'display'
         ratio: 1,       // 1 means 1:1 => 2 frames total
-        gridWidth: 32,  // 4, 8, 16, 32, 64
+        gridWidth: 32,  // 2, 4, 8, 16, 32, 64
         currentFrame: 0,
         dimOthers: false,
         visibleFrames: [true, true], // for eye popover checkboxes
@@ -1050,26 +1008,35 @@
         vCtx.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
         vCtx.restore();
 
-        // Draw 1024x1024 artwork
-        vCtx.drawImage(artCanvas, 0, 0);
-
         const totalFrames = getTotalFrames();
         const gw = state.gridWidth;
         const period = totalFrames * gw;
 
-        if (state.mode === 'create') {
-          // Draw visibility / dimming overlay on non-current frames
+        // Draw 1024x1024 artwork. In create mode, hidden frames are not
+        // drawn at all (clipped out) instead of being covered with white,
+        // so no edge of a hidden frame can bleed through antialiasing.
+        if (state.mode === 'create' && state.visibleFrames.some((v, f) => f !== state.currentFrame && v === false)) {
           for (let f = 0; f < totalFrames; f++) {
-            if (f === state.currentFrame) continue;
-            if (state.visibleFrames[f] === false) {
-              vCtx.fillStyle = '#FFFFFF';
-            } else if (state.dimOthers) {
-              vCtx.fillStyle = 'rgba(220, 220, 226, 0.68)';
-            } else {
-              continue;
-            }
-            for (let x = f * gw; x < CANVAS_SIZE; x += period) {
-              vCtx.fillRect(x, 0, Math.min(gw, CANVAS_SIZE - x), CANVAS_SIZE);
+            if (f !== state.currentFrame && state.visibleFrames[f] === false) continue;
+            vCtx.save();
+            applyFrameClip(vCtx, f);
+            vCtx.drawImage(artCanvas, 0, 0);
+            vCtx.restore();
+          }
+        } else {
+          vCtx.drawImage(artCanvas, 0, 0);
+        }
+
+        if (state.mode === 'create') {
+          // Dimming overlay on non-current frames (hidden frames already skipped above)
+          if (state.dimOthers) {
+            vCtx.fillStyle = 'rgba(220, 220, 226, 0.68)';
+            for (let f = 0; f < totalFrames; f++) {
+              if (f === state.currentFrame) continue;
+              if (state.visibleFrames[f] === false) continue;
+              for (let x = f * gw; x < CANVAS_SIZE; x += period) {
+                vCtx.fillRect(x, 0, Math.min(gw, CANVAS_SIZE - x), CANVAS_SIZE);
+              }
             }
           }
 
@@ -1239,11 +1206,7 @@
 
       function closeAllPopovers() {
         document.getElementById('eyePopover').classList.add('hidden');
-        document.getElementById('ratioMenu').classList.add('hidden');
-        document.getElementById('widthMenu').classList.add('hidden');
         document.getElementById('moreOptionsPopover').classList.add('hidden');
-        document.getElementById('displayRatioMenu').classList.add('hidden');
-        document.getElementById('displayWidthMenu').classList.add('hidden');
       }
 
       viewport.addEventListener('pointerdown', (e) => {
@@ -1715,11 +1678,10 @@
       // RATIO & GRID WIDTH MENUS (Anchored Popovers, No Keyboard)
       // ============================================================
       function updateRatioWidthLabels() {
-        const ratioText = `1:${state.ratio}`;
-        document.getElementById('ratioBtn').textContent = ratioText;
-        document.getElementById('displayRatioBtn').textContent = ratioText;
-        document.getElementById('widthBtn').textContent = String(state.gridWidth);
-        document.getElementById('displayWidthBtn').textContent = String(state.gridWidth);
+        document.getElementById('ratioSelect').value = String(state.ratio);
+        document.getElementById('displayRatioSelect').value = String(state.ratio);
+        document.getElementById('widthSelect').value = String(state.gridWidth);
+        document.getElementById('displayWidthSelect').value = String(state.gridWidth);
       }
 
       function setRatio(r) {
@@ -1739,68 +1701,11 @@
         render();
       }
 
-      function populateMenu(menuEl, items, formatLabel, currentVal, onSelect) {
-        menuEl.innerHTML = '';
-        items.forEach((val, idx) => {
-          const isSelected = val === currentVal;
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'w-full flex items-center justify-between px-4 py-2 text-sm font-bold text-left transition hover:bg-black/5 dark:hover:bg-white/10 active:opacity-70';
-          btn.style.color = 'var(--text-primary)';
-
-          const labelSpan = document.createElement('span');
-          labelSpan.textContent = formatLabel(val);
-          btn.appendChild(labelSpan);
-
-          if (isSelected) {
-            const checkIcon = document.createElement('span');
-            checkIcon.className = 'flex items-center justify-center';
-            checkIcon.innerHTML = `
-              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
-                <polyline points="20 6 9 17 4 12"></polyline>
-              </svg>
-            `;
-            btn.appendChild(checkIcon);
-          }
-
-          btn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            onSelect(val);
-            menuEl.classList.add('hidden');
-          });
-          menuEl.appendChild(btn);
-
-          // Add inset divider line (not touching left/right edges) between items
-          if (idx < items.length - 1) {
-            const divider = document.createElement('div');
-            divider.className = 'mx-3 h-px';
-            divider.style.backgroundColor = 'var(--border-subtle)';
-            menuEl.appendChild(divider);
-          }
-        });
-      }
-
-      document.getElementById('ratioBtn').addEventListener('click', (e) => {
-        e.stopPropagation();
-        const menu = document.getElementById('ratioMenu');
-        const wasHidden = menu.classList.contains('hidden');
-        closeAllPopovers();
-        if (wasHidden) {
-          populateMenu(menu, RATIOS, (r) => `1:${r}`, state.ratio, setRatio);
-          menu.classList.remove('hidden');
-        }
-      });
-
-      document.getElementById('widthBtn').addEventListener('click', (e) => {
-        e.stopPropagation();
-        const menu = document.getElementById('widthMenu');
-        const wasHidden = menu.classList.contains('hidden');
-        closeAllPopovers();
-        if (wasHidden) {
-          populateMenu(menu, GRID_WIDTHS, (w) => String(w), state.gridWidth, setGridWidth);
-          menu.classList.remove('hidden');
-        }
-      });
+      // Native browser selects for ratio / grid width (create + display stay in sync)
+      document.getElementById('ratioSelect').addEventListener('change', (e) => setRatio(Number(e.target.value)));
+      document.getElementById('displayRatioSelect').addEventListener('change', (e) => setRatio(Number(e.target.value)));
+      document.getElementById('widthSelect').addEventListener('change', (e) => setGridWidth(Number(e.target.value)));
+      document.getElementById('displayWidthSelect').addEventListener('change', (e) => setGridWidth(Number(e.target.value)));
 
       document.getElementById('undoBtn').addEventListener('click', performUndo);
       document.getElementById('redoBtn').addEventListener('click', performRedo);
@@ -1864,32 +1769,6 @@
         updateExportButtonTitle();
         syncAutoScrollLoop();
         render();
-      });
-
-      document.getElementById('displayRatioBtn').addEventListener('click', (e) => {
-        e.stopPropagation();
-        const menu = document.getElementById('displayRatioMenu');
-        const widthMenu = document.getElementById('displayWidthMenu');
-        widthMenu.classList.add('hidden');
-        if (menu.classList.contains('hidden')) {
-          populateMenu(menu, RATIOS, (r) => `1:${r}`, state.ratio, setRatio);
-          menu.classList.remove('hidden');
-        } else {
-          menu.classList.add('hidden');
-        }
-      });
-
-      document.getElementById('displayWidthBtn').addEventListener('click', (e) => {
-        e.stopPropagation();
-        const menu = document.getElementById('displayWidthMenu');
-        const ratioMenu = document.getElementById('displayRatioMenu');
-        ratioMenu.classList.add('hidden');
-        if (menu.classList.contains('hidden')) {
-          populateMenu(menu, GRID_WIDTHS, (w) => String(w), state.gridWidth, setGridWidth);
-          menu.classList.remove('hidden');
-        } else {
-          menu.classList.add('hidden');
-        }
       });
 
       // Import image into 1024x1024 canvas
