@@ -441,18 +441,13 @@
       color: #1A1A1E;
     }
 
-    /* iOS-style press: hold to shrink, release springs back past 1 then settles */
+    /* iOS-style press: hold to grow, release springs back (JS spring physics) */
     #modeToggleBtn {
-      transform: scale(1);
-      transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
       user-select: none;
       -webkit-user-select: none;
       -webkit-tap-highlight-color: transparent;
       touch-action: manipulation;
-    }
-    #modeToggleBtn:active {
-      transform: scale(0.92);
-      transition: transform 0.1s ease-out;
+      will-change: transform;
     }
 
     /* Popover fade/scale transition */
@@ -1392,6 +1387,36 @@
         syncAutoScrollLoop();
         render();
       }
+
+      // Spring physics for the mode button: press grows, release oscillates back
+      const modeSpring = { scale: 1, velocity: 0, target: 1, raf: null, last: 0 };
+      function modeSpringStep(now) {
+        const dt = Math.min((now - modeSpring.last) / 1000, 0.032);
+        modeSpring.last = now;
+        const stiffness = 320, damping = 14; // underdamped: overshoots and rings down
+        const force = -stiffness * (modeSpring.scale - modeSpring.target) - damping * modeSpring.velocity;
+        modeSpring.velocity += force * dt;
+        modeSpring.scale += modeSpring.velocity * dt;
+        modeToggleBtn.style.transform = `scale(${modeSpring.scale})`;
+        if (Math.abs(modeSpring.scale - modeSpring.target) > 0.0005 || Math.abs(modeSpring.velocity) > 0.005) {
+          modeSpring.raf = requestAnimationFrame(modeSpringStep);
+        } else {
+          modeSpring.scale = modeSpring.target;
+          modeSpring.velocity = 0;
+          modeToggleBtn.style.transform = `scale(${modeSpring.target})`;
+          modeSpring.raf = null;
+        }
+      }
+      function modeSpringTo(target) {
+        modeSpring.target = target;
+        if (!modeSpring.raf) {
+          modeSpring.last = performance.now();
+          modeSpring.raf = requestAnimationFrame(modeSpringStep);
+        }
+      }
+      modeToggleBtn.addEventListener('pointerdown', () => modeSpringTo(1.08));
+      ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev =>
+        modeToggleBtn.addEventListener(ev, () => modeSpringTo(1)));
 
       modeToggleBtn.addEventListener('click', () => {
         state.mode = state.mode === 'create' ? 'display' : 'create';
