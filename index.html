@@ -433,7 +433,6 @@
       background-color: #FFFFFF;
       border-radius: 9999px;
       box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
-      transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
       will-change: transform;
       pointer-events: none;
     }
@@ -442,12 +441,11 @@
     }
 
     /* iOS-style press: hold to grow, release springs back (JS spring physics) */
-    #modeToggleBtn {
+    button {
       user-select: none;
       -webkit-user-select: none;
       -webkit-tap-highlight-color: transparent;
       touch-action: manipulation;
-      will-change: transform;
     }
 
     /* Popover fade/scale transition */
@@ -617,13 +615,13 @@
     <div class="flex items-center justify-between gap-2 text-sm font-semibold">
       <!-- Undo / Redo pill -->
       <div class="flex items-center g2-pill p-1 gap-0.5" style="background-color: var(--surface-muted);">
-        <button id="undoBtn" type="button" title="復原" class="flex h-8 w-9 items-center justify-center g2-pill hover:bg-black/5 dark:hover:bg-white/10 active:scale-90 transition">
+        <button id="undoBtn" type="button" title="復原" class="flex h-8 w-9 items-center justify-center g2-pill hover:bg-black/5 dark:hover:bg-white/10">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M9 14L4 9l5-5" />
             <path d="M20 20v-7a4 4 0 0 0-4-4H4" />
           </svg>
         </button>
-        <button id="redoBtn" type="button" title="重做" class="flex h-8 w-9 items-center justify-center g2-pill hover:bg-black/5 dark:hover:bg-white/10 active:scale-90 transition">
+        <button id="redoBtn" type="button" title="重做" class="flex h-8 w-9 items-center justify-center g2-pill hover:bg-black/5 dark:hover:bg-white/10">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M15 14l5-5-5-5" />
             <path d="M4 20v-7a4 4 0 0 1 4-4h12" />
@@ -737,7 +735,7 @@
         <button
           id="brushModalClose"
           type="button"
-          class="absolute left-0 flex h-9 w-9 items-center justify-center g2-pill text-sm font-bold active:scale-95 transition"
+          class="absolute left-0 flex h-9 w-9 items-center justify-center g2-pill text-sm font-bold"
           style="background-color: var(--surface-muted); color: var(--text-primary);"
         >✕</button>
         <h2 class="text-lg font-bold tracking-wide">製作筆刷</h2>
@@ -1388,35 +1386,53 @@
         render();
       }
 
-      // Spring physics for the mode button: press grows, release oscillates back
-      const modeSpring = { scale: 1, velocity: 0, target: 1, raf: null, last: 0 };
-      function modeSpringStep(now) {
-        const dt = Math.min((now - modeSpring.last) / 1000, 0.032);
-        modeSpring.last = now;
-        const stiffness = 320, damping = 14; // underdamped: overshoots and rings down
-        const force = -stiffness * (modeSpring.scale - modeSpring.target) - damping * modeSpring.velocity;
-        modeSpring.velocity += force * dt;
-        modeSpring.scale += modeSpring.velocity * dt;
-        modeToggleBtn.style.transform = `scale(${modeSpring.scale})`;
-        if (Math.abs(modeSpring.scale - modeSpring.target) > 0.0005 || Math.abs(modeSpring.velocity) > 0.005) {
-          modeSpring.raf = requestAnimationFrame(modeSpringStep);
+      // Spring physics press effect for every button: press grows, release oscillates back
+      const springStates = new WeakMap();
+      function springStep(el, s, now) {
+        const dt = Math.min((now - s.last) / 1000, 0.032);
+        s.last = now;
+        const stiffness = 320, damping = 14;
+        const force = -stiffness * (s.value - s.target) - damping * s.velocity;
+        s.velocity += force * dt;
+        s.value += s.velocity * dt;
+        el.style.transform = s.format(s.value);
+        if (Math.abs(s.value - s.target) > s.epsilon || Math.abs(s.velocity) > s.epsilon * 10) {
+          s.raf = requestAnimationFrame((t) => springStep(el, s, t));
         } else {
-          modeSpring.scale = modeSpring.target;
-          modeSpring.velocity = 0;
-          modeToggleBtn.style.transform = `scale(${modeSpring.target})`;
-          modeSpring.raf = null;
+          s.value = s.target;
+          s.velocity = 0;
+          el.style.transform = s.format(s.target);
+          s.raf = null;
         }
       }
-      function modeSpringTo(target) {
-        modeSpring.target = target;
-        if (!modeSpring.raf) {
-          modeSpring.last = performance.now();
-          modeSpring.raf = requestAnimationFrame(modeSpringStep);
+      function springTo(el, target, format, epsilon) {
+        let s = springStates.get(el);
+        if (!s) {
+          s = { value: target, velocity: 0, target, raf: null, last: 0, format, epsilon };
+          springStates.set(el, s);
+        }
+        s.format = format;
+        s.epsilon = epsilon;
+        s.target = target;
+        if (!s.raf) {
+          s.last = performance.now();
+          s.raf = requestAnimationFrame((t) => springStep(el, s, t));
         }
       }
-      modeToggleBtn.addEventListener('pointerdown', () => modeSpringTo(1.08));
-      ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev =>
-        modeToggleBtn.addEventListener(ev, () => modeSpringTo(1)));
+      const scaleFormat = (v) => `scale(${v})`;
+      document.addEventListener('pointerdown', (e) => {
+        const btn = e.target.closest('button');
+        if (btn && !btn.disabled) springTo(btn, 1.08, scaleFormat, 0.0005);
+      });
+      ['pointerup', 'pointercancel'].forEach((ev) =>
+        document.addEventListener(ev, (e) => {
+          const btn = e.target.closest('button');
+          if (btn) springTo(btn, 1, scaleFormat, 0.0005);
+        }));
+      document.addEventListener('pointerout', (e) => {
+        const btn = e.target.closest('button');
+        if (btn && !btn.contains(e.relatedTarget)) springTo(btn, 1, scaleFormat, 0.0005);
+      });
 
       modeToggleBtn.addEventListener('click', () => {
         state.mode = state.mode === 'create' ? 'display' : 'create';
@@ -1550,7 +1566,7 @@
         const positions = JSON.parse(container.dataset.tabPositions);
         const widths = JSON.parse(container.dataset.tabWidths);
         indicator.style.width = widths[state.currentFrame] + 'px';
-        indicator.style.transform = `translateX(${positions[state.currentFrame]}px)`;
+        springTo(indicator, positions[state.currentFrame], (v) => `translateX(${v}px)`, 0.05);
         container.querySelectorAll('button').forEach((tab, i) => {
           const isActive = i === state.currentFrame;
           tab.classList.toggle('segmented-item-active', isActive);
@@ -1575,7 +1591,7 @@
           const isActive = brush.id === state.activeBrushId;
           const btn = document.createElement('button');
           btn.type = 'button';
-          btn.className = `shrink-0 relative flex h-10 w-10 items-center justify-center rounded-full transition active:scale-95 ${
+          btn.className = `shrink-0 relative flex h-10 w-10 items-center justify-center rounded-full ${
             isActive ? '' : 'ring-1 ring-black/15 dark:ring-white/20'
           }`;
           // iOS-style selected state within the same 40px footprint:
